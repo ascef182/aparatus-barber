@@ -29,6 +29,7 @@ Names, requirement, purpose, and example format only — **never real values**. 
 | `BETTER_AUTH_URL` | Yes | Root URL Better Auth issues callbacks against. | `https://bladiq.com` |
 | `NEXT_PUBLIC_APP_URL` | Yes | Public app URL, also determines http/https for tenant URL construction (`lib/tenant-host.ts`). | `https://bladiq.com` |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | Yes (min 3 chars) | Root domain tenant subdomains are resolved against (`{slug}.<this>`). | `bladiq.com` |
+| `NEXT_PUBLIC_FOUNDER_CONTACT_URL` | No | Contact link for the assisted Founder Plan CTA on the landing (`lib/marketing/offer.ts`). Empty falls back to the regular sign-up. | `https://wa.me/5511999999999` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth sign-in. | OAuth client credentials from Google Cloud Console |
 | `STRIPE_SECRET_KEY` | Yes | Server-side Stripe API calls (billing + Connect). | `sk_test_...` / `sk_live_...` |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Yes | Inlined into the client bundle at build time — missing it fails silently in the browser only, after the build itself succeeds. | `pk_test_...` / `pk_live_...` |

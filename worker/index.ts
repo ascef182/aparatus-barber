@@ -13,17 +13,33 @@ import {
   markMfaReminderSent,
 } from "@/lib/services/member-service";
 import {
+  getCustomerForWinbackNotification,
+  markWinbackNudgeSent,
+  sweepWinbackCandidates,
+} from "@/lib/services/winback-service";
+import {
+  expireStaleWaitlistNotifications,
+  getWaitlistEntryForNotification,
+} from "@/lib/services/waitlist-service";
+import {
   buildNotificationEmail,
   buildNotificationIdempotencyKey,
   enqueueBookingNotification,
+  enqueueWinbackNotification,
   scheduleStaleHoldSweep,
   scheduleMfaReminderSweep,
+  scheduleWinbackSweep,
+  scheduleWaitlistMaintenanceSweep,
 } from "@/lib/notifications";
 import type {
   BookingNotificationJob,
   InvitationNotificationJob,
   QuoteRequestNotificationJob,
+  WinbackNotificationJob,
+  WaitlistNotificationJob,
 } from "@/lib/notifications";
+import { createWaitlistClaimToken } from "@/lib/waitlist-claim-token";
+import { getTenantUrl } from "@/lib/tenant-host";
 import { getEmailTranslator } from "@/lib/email-translations";
 import { renderBrandedEmail } from "@/lib/email-template";
 import { recordNotificationLog } from "@/lib/services/notification-log-service";
@@ -31,7 +47,34 @@ import { logger } from "@/lib/logger";
 import { assertRuntimeEnv } from "@/lib/env";
 import { sanitizeSentryEvent } from "@/lib/error-sanitizer";
 import { classifyError } from "@/lib/error-taxonomy";
+import { redisConnection as connection } from "@/lib/redis-connection";
 
+/**
+ * docs/DEPLOYMENT.md é explícito: web e worker são dois processos de longa
+ * duração separados, nunca compartilhando runtime -- o worker mantém uma
+ * conexão Redis/BullMQ persistente que uma function serverless (sem
+ * long-running process, recicla o runtime entre invocações) não consegue
+ * sustentar. A suspeita de causa raiz mais provável por trás dos sintomas de
+ * produção (BLADIQ-9/BLADIQ-A, confirmações/lembretes nunca enviados) é
+ * justamente o worker nunca ter sido deployado como processo persistente.
+ * Essa checagem não resolve a infraestrutura real (fora do alcance desta
+ * sessão), mas transforma um deploy serverless silenciosamente quebrado em
+ * uma falha imediata e explícita, em vez de um processo que "sobe" e nunca
+ * processa nada.
+ */
+function assertNotServerless() {
+  const serverlessMarker = process.env.VERCEL ?? process.env.AWS_LAMBDA_FUNCTION_NAME;
+  if (serverlessMarker) {
+    throw new Error(
+      "worker/index.ts não pode rodar num runtime serverless (detectado via " +
+        `${process.env.VERCEL ? "VERCEL" : "AWS_LAMBDA_FUNCTION_NAME"}). ` +
+        "O worker precisa de um processo persistente de longa duração com conexão Redis/BullMQ " +
+        "mantida entre jobs -- ver docs/DEPLOYMENT.md, seção 'Process model: web vs worker'.",
+    );
+  }
+}
+
+assertNotServerless();
 assertRuntimeEnv("worker");
 
 // Processo separado do web — precisa do próprio Sentry.init (não passa
@@ -50,11 +93,10 @@ Sentry.init({
 });
 
 logger({}).info(
-  { queues: ["booking-notifications", "booking-maintenance", "invitation-notifications", "quote-request-notifications", "mfa-reminder-maintenance"] },
+  { queues: ["booking-notifications", "booking-maintenance", "invitation-notifications", "quote-request-notifications", "mfa-reminder-maintenance", "winback-maintenance", "winback-notifications", "waitlist-maintenance", "waitlist-notifications"] },
   "worker.starting",
 );
 
-const connection = { url: process.env.REDIS_URL ?? "redis://localhost:6379" };
 const from = process.env.EMAIL_FROM ?? "Bladiq <bookings@bladiq.com>";
 
 // Sem listener de 'error', um evento 'error' emitido pela conexão Redis
@@ -308,8 +350,180 @@ mfaReminderWorker.on("failed", (job, err) => {
 });
 mfaReminderWorker.on("error", logWorkerError("mfa-reminder-maintenance"));
 
+// Varredura diária de win-back: por tenant com winback.enabled, enfileira
+// um job de notificação por candidato (a decisão de quem é candidato fica
+// em lib/services/winback-service.ts). Concurrency 1 — mesma razão do
+// booking-maintenance, é uma varredura de manutenção, não um pico de carga.
+const winbackMaintenanceWorker = new Worker(
+  "winback-maintenance",
+  async () => {
+    const candidates = await sweepWinbackCandidates();
+    for (const candidate of candidates) {
+      await enqueueWinbackNotification({ customerId: candidate.customerId });
+    }
+  },
+  { connection, concurrency: 1 },
+);
+
+winbackMaintenanceWorker.on("failed", (job, err) => {
+  logger({
+    jobId: job?.id,
+    queue: "winback-maintenance",
+    attemptNumber: job?.attemptsMade,
+  }).error({ err }, "job.failed");
+  Sentry.captureException(err);
+});
+winbackMaintenanceWorker.on("error", logWorkerError("winback-maintenance"));
+
+// Envio do lembrete de win-back — só marca markWinbackNudgeSent após o
+// Resend confirmar (mesmo padrão do mfaReminderWorker): se o processo
+// crashar entre o envio e a marcação, a PRÓXIMA varredura tenta de novo em
+// vez de suprimir o lembrete pra sempre (o jobId determinístico por dia em
+// enqueueWinbackNotification evita duplicar o ENFILEIRAMENTO no mesmo dia).
+const winbackNotificationsWorker = new Worker<WinbackNotificationJob>(
+  "winback-notifications",
+  async (job) => {
+    const customer = await getCustomerForWinbackNotification(
+      job.data.customerId,
+    );
+    if (!customer?.email) return;
+
+    const locale = customer.locale ?? customer.organization.defaultLocale;
+    const t = getEmailTranslator(locale);
+    const vars = { organization: customer.organization.name };
+    const { html, text } = renderBrandedEmail({
+      preheader: t("customerWinback.heading"),
+      heading: t("customerWinback.heading"),
+      paragraphs: [t("customerWinback.body", vars)],
+      footerNote: t("footer", vars),
+    });
+    await sendAndLog({
+      organizationId: customer.organizationId,
+      type: "customer.winback",
+      recipient: customer.email,
+      idempotencyKey: buildNotificationIdempotencyKey(
+        "customer.winback",
+        `${customer.id}-${new Date().toISOString().slice(0, 10)}`,
+      ),
+      email: {
+        from,
+        to: customer.email,
+        subject: t("customerWinback.subject", vars),
+        html,
+        text,
+      },
+    });
+    await markWinbackNudgeSent(customer.id);
+  },
+  { connection, concurrency: 10 },
+);
+
+winbackNotificationsWorker.on("failed", (job, err) => {
+  logger({
+    jobId: job?.id,
+    queue: "winback-notifications",
+    attemptNumber: job?.attemptsMade,
+  }).error({ err }, "job.failed");
+  Sentry.captureException(err);
+});
+winbackNotificationsWorker.on("error", logWorkerError("winback-notifications"));
+
+// Varredura de manutenção: NOTIFIED cuja janela passou volta pra ACTIVE
+// (a decisão de quais fica em lib/services/waitlist-service.ts).
+const waitlistMaintenanceWorker = new Worker(
+  "waitlist-maintenance",
+  async () => {
+    await expireStaleWaitlistNotifications();
+  },
+  { connection, concurrency: 1 },
+);
+
+waitlistMaintenanceWorker.on("failed", (job, err) => {
+  logger({
+    jobId: job?.id,
+    queue: "waitlist-maintenance",
+    attemptNumber: job?.attemptsMade,
+  }).error({ err }, "job.failed");
+  Sentry.captureException(err);
+});
+waitlistMaintenanceWorker.on("error", logWorkerError("waitlist-maintenance"));
+
+// Avisa o cliente que um horário compatível abriu. Link de reivindicação:
+// cliente com conta vai pra área de conta (/account/waitlist); convidado
+// (sem userId no Customer) recebe um link com token assinado
+// (lib/waitlist-claim-token.ts) que não exige login — a prova de posse é
+// o token, não uma sessão.
+const waitlistNotificationsWorker = new Worker<WaitlistNotificationJob>(
+  "waitlist-notifications",
+  async (job) => {
+    const entry = await getWaitlistEntryForNotification(
+      job.data.waitlistEntryId,
+    );
+    if (!entry || entry.status !== "NOTIFIED" || !entry.customer.email) return;
+
+    const locale = entry.customer.locale ?? entry.organization.defaultLocale;
+    const t = getEmailTranslator(locale);
+    const date = new Intl.DateTimeFormat(locale, {
+      dateStyle: "full",
+      timeStyle: "short",
+      timeZone: entry.organization.timezone,
+    }).format(entry.offeredStartAt ?? new Date());
+    const expiresAtMs = entry.notifyExpiresAt?.getTime() ?? Date.now();
+
+    const claimUrl = entry.customer.userId
+      ? getTenantUrl(entry.organization.slug, "/account/waitlist")
+      : getTenantUrl(
+          entry.organization.slug,
+          `/waitlist/claim?entry=${entry.id}&expires=${expiresAtMs}&token=${createWaitlistClaimToken(entry.id, expiresAtMs)}`,
+        );
+
+    const vars = {
+      service: entry.service.name,
+      organization: entry.organization.name,
+      date,
+    };
+    const { html, text } = renderBrandedEmail({
+      preheader: t("waitlist.notified.heading"),
+      heading: t("waitlist.notified.heading"),
+      paragraphs: [t("waitlist.notified.body", vars)],
+      ctaLabel: t("waitlist.notified.cta"),
+      ctaUrl: claimUrl,
+      footerNote: t("footer", { organization: entry.organization.name }),
+    });
+    await sendAndLog({
+      organizationId: entry.organizationId,
+      type: "waitlist.notified",
+      recipient: entry.customer.email,
+      idempotencyKey: buildNotificationIdempotencyKey(
+        "waitlist.notified",
+        `${entry.id}-${entry.notifiedAt?.getTime() ?? 0}`,
+      ),
+      email: {
+        from,
+        to: entry.customer.email,
+        subject: t("waitlist.notified.subject", vars),
+        html,
+        text,
+      },
+    });
+  },
+  { connection, concurrency: 10 },
+);
+
+waitlistNotificationsWorker.on("failed", (job, err) => {
+  logger({
+    jobId: job?.id,
+    queue: "waitlist-notifications",
+    attemptNumber: job?.attemptsMade,
+  }).error({ err }, "job.failed");
+  Sentry.captureException(err);
+});
+waitlistNotificationsWorker.on("error", logWorkerError("waitlist-notifications"));
+
 scheduleStaleHoldSweep();
 scheduleMfaReminderSweep();
+scheduleWinbackSweep();
+scheduleWaitlistMaintenanceSweep();
 
 logger({}).info({}, "worker.ready");
 
@@ -334,6 +548,10 @@ async function shutdown(signal: string) {
     invitationsWorker.close(),
     quoteRequestsWorker.close(),
     mfaReminderWorker.close(),
+    winbackMaintenanceWorker.close(),
+    winbackNotificationsWorker.close(),
+    waitlistMaintenanceWorker.close(),
+    waitlistNotificationsWorker.close(),
   ]);
   logger({ signal }).info({}, "worker.shutdown_complete");
   process.exit(0);

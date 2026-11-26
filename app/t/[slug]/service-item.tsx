@@ -19,6 +19,7 @@ import { createCustomerBooking } from "@/app/_actions/create-customer-booking";
 import { publicBookingCustomerSchema } from "@/app/_actions/create-public-booking.schemas";
 import { createBookingPaymentCheckout } from "@/app/_actions/create-booking-payment-checkout";
 import { validateCouponAction } from "@/app/_actions/validate-coupon";
+import { JoinWaitlistForm } from "./join-waitlist-form";
 import type { AvailableSlot } from "@/lib/scheduling/availability";
 
 type Service = { id: string; name: string; durationMinutes: number; priceInCents: number; currency: string; imageUrl: string | null };
@@ -327,7 +328,17 @@ export function ServiceItem({
                 ) : availability.result.serverError ? (
                   <p className="px-5 text-center text-sm text-muted-foreground">{t("slotsError")}</p>
                 ) : availability.result.data?.length === 0 ? (
-                  <p className="px-5 text-center text-sm text-muted-foreground">{t("noSlots")}</p>
+                  <div className="flex flex-col gap-3">
+                    <p className="text-center text-sm text-muted-foreground">{t("noSlots")}</p>
+                    <JoinWaitlistForm
+                      serviceId={service.id}
+                      date={date}
+                      customerName={customerName}
+                      guestName={name}
+                      guestEmail={email}
+                      guestPhone={phone}
+                    />
+                  </div>
                 ) : (
                   <div className="flex gap-2 overflow-x-auto px-5 pb-1 [&::-webkit-scrollbar]:hidden">
                     {availability.result.data?.map((item) => (

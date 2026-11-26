@@ -37,6 +37,7 @@ export default async function AccountProfilePage() {
           initialName={customer.name}
           initialEmail={customer.email}
           initialPhone={customer.phone}
+          initialMarketingConsent={customer.marketingConsentAt !== null}
         />
       </div>
     </section>

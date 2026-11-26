@@ -17,12 +17,13 @@ import { logger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/services/audit-service";
 import { assertOwned } from "@/lib/authz";
 import { claimRefundApplication } from "@/lib/services/stripe-event-service";
+import { notifyMatchingWaitlistEntries } from "@/lib/services/waitlist-service";
 
 export type CreateBookingInput = {
   serviceId: string;
   staffId: string;
   startAt: Date;
-  source?: "WEB" | "DASHBOARD";
+  source?: "WEB" | "DASHBOARD" | "WAITLIST";
   couponCode?: string;
 } & (
   | {
@@ -237,6 +238,11 @@ export async function cancelBooking(id: string, cancelledBy?: string) {
     bookingId: booking.id,
     type: "cancellation",
   });
+  // Avisa quem está esperando um horário compatível — depois da
+  // notificação de cancelamento pro próprio cliente, nunca antes (o
+  // cancelamento em si é a prioridade). Falha aqui não deve reverter o
+  // cancelamento já efetivado; ver notifyMatchingWaitlistEntries.
+  await notifyMatchingWaitlistEntries(booking);
   logger({
     organizationId: booking.organizationId,
     bookingId: booking.id,

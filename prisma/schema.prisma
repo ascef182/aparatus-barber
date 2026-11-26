@@ -31,6 +31,15 @@ enum BookingSource {
   CHATBOT
   DASHBOARD
   RECURRING
+  WAITLIST
+}
+
+enum WaitlistStatus {
+  ACTIVE // esperando um horário compatível abrir
+  NOTIFIED // avisado de um slot livre, dentro da janela de resposta
+  CLAIMED // conseguiu reservar o slot avisado
+  EXPIRED // janela de resposta passou sem reservar (volta pra ACTIVE na próxima oferta, ver expireStaleWaitlistNotifications)
+  CANCELLED // cliente cancelou a entrada
 }
 
 enum PaymentMode {
@@ -135,6 +144,7 @@ model Staff {
   absences                  StaffAbsence[]
   services                  StaffService[]
   bookings                  Booking[]
+  waitlistEntries           WaitlistEntry[]
 
   @@unique([id, organizationId])
   @@index([organizationId, locationId])
@@ -211,6 +221,7 @@ model Service {
   couponServices      CouponService[]
   images              ServiceImage[]
   bookings            Booking[]
+  waitlistEntries     WaitlistEntry[]
 
   @@unique([id, organizationId])
   @@index([organizationId, isActive])
@@ -258,11 +269,19 @@ model Customer {
   isBlocked      Boolean          @default(false)
   tags           String[]         @default([])
   gdprErasedAt   DateTime?        @db.Timestamptz
+  // Consentimento explícito de marketing (LGPD): timestamp = prova do
+  // opt-in. Nunca inferido/default — null é o estado seguro, e é a
+  // condição que torna o cliente elegível pro lembrete de win-back.
+  marketingConsentAt DateTime?    @db.Timestamptz
+  // Evita reenviar o lembrete de win-back a cada execução do job de
+  // varredura (mesmo padrão de Member.mfaGracePeriodReminderSentAt).
+  lastWinbackNudgeAt DateTime?    @db.Timestamptz
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @default(now()) @updatedAt
   bookings       Booking[]
   conversations  Conversation[]
   couponClaims   CustomerCoupon[]
+  waitlistEntries WaitlistEntry[]
 
   @@unique([organizationId, userId])
   @@unique([id, organizationId])
@@ -374,6 +393,45 @@ model BookingAttachment {
 
   @@index([bookingId])
   @@map("bookingAttachment")
+}
+
+/**
+ * Cliente pede pra ser avisado quando um horário compatível com
+ * desiredFrom/desiredUntil abrir pro serviço (e, opcionalmente, um staff
+ * específico — null = qualquer um que executa o serviço). Tenant-scoped
+ * normal (TENANT_MODELS/RLS, ver lib/db.ts) — diferente de Referral, que
+ * liga duas organizações e por isso fica de fora desse mecanismo.
+ *
+ * offeredStaffId/offeredStartAt só são preenchidos quando status=NOTIFIED:
+ * é o slot ESPECÍFICO que acabou de ser liberado (o booking cancelado),
+ * não uma reconstrução a partir de desiredFrom/desiredUntil — claimWaitlistSlot
+ * usa esses dois campos pra saber exatamente o que reservar.
+ */
+model WaitlistEntry {
+  id               String         @id @default(uuid())
+  organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  serviceId        String
+  service          Service        @relation(fields: [serviceId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  staffId          String?
+  staff            Staff?         @relation(fields: [staffId, organizationId], references: [id, organizationId])
+  customerId       String
+  customer         Customer       @relation(fields: [customerId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  desiredFrom      DateTime       @db.Timestamptz
+  desiredUntil     DateTime       @db.Timestamptz
+  status           WaitlistStatus @default(ACTIVE)
+  notifiedAt       DateTime?      @db.Timestamptz
+  notifyExpiresAt  DateTime?      @db.Timestamptz
+  offeredStaffId   String? // staff do slot específico oferecido nesta notificação
+  offeredStartAt   DateTime?      @db.Timestamptz
+  claimedBookingId String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @default(now()) @updatedAt
+
+  @@unique([id, organizationId])
+  @@index([organizationId, serviceId, status, desiredFrom])
+  @@index([customerId])
+  @@map("waitlistEntry")
 }
 
 model TenantSettings {
@@ -500,6 +558,12 @@ model Organization {
   directoryListingSetByOwner Boolean          @default(false)
   category                   BusinessCategory @default(OTHER)
 
+  // Indicação "Early-Access" (idea #79, docs/marketing/plan.md §7) — código
+  // próprio gerado sob demanda (lib/services/referral-service.ts), nunca no
+  // momento da criação da org. Plumbing mínima do pedido informal, não o
+  // programa formal (idea #137, Q3+): ver model Referral abaixo.
+  referralCode String? @unique
+
   members          Member[]
   invitations      Invitation[]
   locations        Location[]
@@ -512,6 +576,9 @@ model Organization {
   messages         Message[]
   customerCoupons  CustomerCoupon[]
   notificationLogs NotificationLog[]
+  referralsMade     Referral[] @relation("ReferralsMade")
+  referralsReceived Referral[] @relation("ReferralsReceived")
+  waitlistEntries   WaitlistEntry[]
 
   @@map("organization")
 }
@@ -586,6 +653,32 @@ model ConsentLog {
  * Global (não tenant-scoped): a checagem de fraude precisa buscar por
  * visitorId através de todas as organizations, não só a atual.
  */
+/**
+ * Indicação "Early-Access" (idea #79) — liga duas Organizations diferentes
+ * (quem indicou, quem foi indicada), por isso fica FORA de TENANT_MODELS/RLS
+ * de propósito (lib/db.ts: assertNoForeignOrgId lançaria CrossTenantWriteError
+ * numa escrita assim dentro de runWithTenant). Mesmo padrão de
+ * DeviceFingerprint abaixo: colunas simples, sem RLS, acessado via
+ * runWithPlatformScope ou prisma cru.
+ * `convertedAt`/`convertedBy` são marcados à mão (SuperAdmin) — o Founder
+ * Plan não é um SubscriptionPlan do Prisma (lib/marketing/offer.ts), então
+ * não existe webhook que detecte a conversão automaticamente.
+ */
+model Referral {
+  id                     String       @id @default(uuid())
+  referrerOrganizationId String
+  referrerOrganization   Organization @relation("ReferralsMade", fields: [referrerOrganizationId], references: [id], onDelete: Cascade)
+  referredOrganizationId String       @unique
+  referredOrganization   Organization @relation("ReferralsReceived", fields: [referredOrganizationId], references: [id], onDelete: Cascade)
+  code                   String
+  convertedAt            DateTime?    @db.Timestamptz
+  convertedBy            String?
+  createdAt              DateTime     @default(now())
+
+  @@index([referrerOrganizationId])
+  @@map("referral")
+}
+
 model DeviceFingerprint {
   id             String   @id @default(uuid())
   organizationId String?

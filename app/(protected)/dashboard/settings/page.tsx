@@ -10,12 +10,15 @@ import { getImpressum } from "@/lib/services/impressum-service";
 import { listLocations } from "@/lib/services/location-service";
 import { listQuoteRequests } from "@/lib/services/quote-request-service";
 import { isQuoteBasedCategory } from "@/lib/business-category";
+import { ensureReferralCode } from "@/lib/services/referral-service";
+import { getRootUrl } from "@/lib/tenant-host";
 import { PageContainer, PageHeader } from "@/app/_components/ui/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/_components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/_components/ui/tabs";
 import { RulesForm } from "./rules-form";
 import { SecuritySection } from "./security-section";
 import { ClosedPeriodForm } from "./closed-period-form";
+import { ReferralSection } from "./referral-section";
 import { TeamSection } from "./team-section";
 import { ImpressumForm } from "./impressum-form";
 import { DirectoryListingForm } from "./directory-listing-form";
@@ -33,7 +36,7 @@ export default async function SettingsPage({
   const { session, organization, membership } = ctx;
   if (!["owner", "manager"].includes(membership.role)) redirect("/dashboard");
   const { mfaRequired } = await searchParams;
-  const [rules, impressum, locations, members, pendingInvitations, quoteRequests, hasPassword] = await Promise.all([
+  const [rules, impressum, locations, members, pendingInvitations, quoteRequests, hasPassword, referralCode] = await Promise.all([
     runWithTenant(organization.id, getResolvedRules),
     runWithTenant(organization.id, getImpressum),
     runWithTenant(organization.id, listLocations),
@@ -43,7 +46,11 @@ export default async function SettingsPage({
       ? runWithTenant(organization.id, listQuoteRequests)
       : Promise.resolve([]),
     hasCredentialAccount(session.user.id),
+    // Fora de runWithTenant de propósito — Organization/referralCode não é
+    // tenant-scoped (ver lib/services/referral-service.ts).
+    ensureReferralCode(organization.id),
   ]);
+  const referralUrl = getRootUrl(`/sign-up?ref=${referralCode}`);
   const cities = [...new Set(locations.filter((l) => l.isActive).map((l) => l.city))];
   const t = await getTranslations("dashboard.settings");
   const isQuoteBased = isQuoteBasedCategory(organization.category);
@@ -87,6 +94,14 @@ export default async function SettingsPage({
             </CardHeader>
             <CardContent>
               <ClosedPeriodForm />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("referralTitle")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ReferralSection url={referralUrl} />
             </CardContent>
           </Card>
         </TabsContent>

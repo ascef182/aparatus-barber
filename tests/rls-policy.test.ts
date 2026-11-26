@@ -140,3 +140,35 @@ describe("RLS no Postgres — enforcement direto via app_runtime, sem lib/db.ts"
     expect(underBypass.some((row) => row.organizationId === null)).toBe(true);
   });
 });
+
+/**
+ * Regressão pro drift corrigido em
+ * prisma/migrations/20261009000000_fix_consent_log_rls_drift (Sentry
+ * BLADIQ-2): consentLog não tem organizationId (escopo de plataforma, ver
+ * app/_actions/record-consent.ts) e nenhuma migration deste repo jamais
+ * habilitou RLS nela -- então um INSERT via app_runtime, sem NENHUM GUC de
+ * sessão setado (nem app.tenant_id, nem app.bypass_rls), precisa funcionar.
+ * Se algo voltar a ligar RLS nesta tabela sem uma política correspondente,
+ * este teste quebra.
+ */
+describe("RLS — consentLog é escopo de plataforma, não deve ter isolamento de tenant", () => {
+  test("INSERT via app_runtime sem nenhum GUC de sessão setado não é bloqueado por RLS", async () => {
+    const runtimeUrl = inject("appRuntimeDatabaseUrl");
+    const id = randomUUID();
+
+    await withClient(runtimeUrl, (client) =>
+      client.query(
+        `INSERT INTO "consentLog" (id, type, version, ip, "userAgent") VALUES ($1, 'cookies', '1', 'hash', 'vitest')`,
+        [id],
+      ),
+    );
+
+    const ownerUrl = inject("databaseUrl");
+    const rows = await withClient(ownerUrl, (client) =>
+      client.query('SELECT id FROM "consentLog" WHERE id = $1', [id]).then((r) => r.rows),
+    );
+    expect(rows).toEqual([{ id }]);
+
+    await withClient(ownerUrl, (client) => client.query('DELETE FROM "consentLog" WHERE id = $1', [id]));
+  });
+});

@@ -9,36 +9,47 @@
     "cta": "Voltar para o início"
   },
   "pricing": {
-    "title": "Agendamento online para o seu negócio",
-    "subtitle": "7 dias grátis, sem cartão de crédito. Cancele quando quiser.",
+    "title": "Mensalidade fixa, não uma fatia de cada cliente",
+    "subtitle": "0% de comissão sobre quem você mesmo trouxe. Cancele quando quiser.",
     "starterName": "Starter",
-    "starterTagline": "Para quem está começando",
+    "starterTagline": "Para uma unidade",
     "growthName": "Growth",
-    "growthTagline": "Para redes em expansão",
+    "growthTagline": "Para até 3 unidades",
     "proName": "Pro",
-    "proTagline": "Para operações sem limites",
+    "proTagline": "Sem limite de unidade nem de equipe",
     "perMonth": "/mês",
     "locations": "{count, plural, one {# filial} other {# filiais}}",
     "unlimitedLocations": "Filiais ilimitadas",
     "staff": "{count, plural, one {# profissional} other {# profissionais}}",
     "unlimitedStaff": "Profissionais ilimitados",
+    "priceRowLabel": "Mensalidade",
+    "locationsRowLabel": "Unidades",
+    "staffRowLabel": "Equipe",
+    "includedInAllPlans": "Incluído",
     "cta": "Começar teste grátis",
     "trialNote": "Sem cartão de crédito necessário. Só peça um se quiser manter seu negócio depois dos 7 dias de teste.",
-    "popularBadge": "Mais popular",
-    "featureOnlineBooking": "Agendamento online ilimitado",
-    "featureStripePayments": "Pagamentos com Stripe",
-    "featureEmailSupport": "Suporte por e-mail",
-    "featureBookingPage": "Página de agendamento própria 24/7",
-    "featureDeposit": "Sinal anti-falta cobrado na reserva",
-    "featureNoCommission": "0% de comissão sobre os seus clientes",
-    "gaTitle": "Planos com cadastro direto",
-    "gaSubtitle": "7 dias grátis, sem cartão de crédito. Você configura sozinho, no seu tempo.",
+    "popularBadge": "Recomendado",
+    "founderBadge": "Founder Plan · {spots} vagas",
+    "founderName": "Protocolo Agenda Blindada",
+    "founderTagline": "Para barbearias e salões com 1 a 5 profissionais que querem parar de perder dinheiro com falta, com a gente do lado na implantação.",
+    "founderStackCore": "Página de agendamento própria 24/7 com sinal anti-falta cobrado na reserva",
+    "founderStackSetup": "Setup feito com você: numa chamada de 30 minutos a gente configura serviços, equipe, horários e sinal",
+    "founderStackMigration": "Kit de migração: textos prontos pra bio do Instagram, WhatsApp e stories, e cartaz com QR pro balcão",
+    "founderStackPolicy": "Política de cancelamento pronta, aplicada em cada reserva",
+    "founderStackSupport": "Suporte direto com a fundadora durante o piloto",
+    "founderStackPrice": "Preço travado por {months} meses e 0% de comissão sobre os seus clientes",
+    "founderPilot": "{pilotDays} dias de piloto grátis, depois",
+    "founderTerm": "por {months} meses",
+    "founderAnchor": "Um marketplace com 8% de comissão cobra esse valor a cada R$738 que você fatura.",
+    "founderCta": "Quero uma das vagas",
+    "founderScarcity": "Só para os {spots} primeiros negócios parceiros. Depois disso, valem os planos abaixo.",
     "guaranteeTitle": "Garantia Cadeira Protegida",
     "guaranteeBody": "Se em {days} dias de plano pago, com o link publicado e o sinal ativado, você não receber nenhuma reserva online com sinal pago, devolvemos a mensalidade e refazemos o setup com você.",
-    "includedInAllPlans": "Incluído",
-    "locationsRowLabel": "Unidades",
-    "priceRowLabel": "Mensalidade",
-    "staffRowLabel": "Equipe"
+    "gaTitle": "Planos com cadastro direto",
+    "gaSubtitle": "7 dias grátis, sem cartão de crédito. Você configura sozinho, no seu tempo.",
+    "featureBookingPage": "Página de agendamento própria 24/7",
+    "featureDeposit": "Sinal anti-falta cobrado na reserva",
+    "featureNoCommission": "0% de comissão sobre os seus clientes"
   },
   "cookieConsent": {
     "message": "Usamos apenas cookies essenciais para o funcionamento do site (sessão, roteamento de tenant, tema). Sem cookies de marketing ou rastreamento.",
@@ -137,6 +148,7 @@
       "bookings": "Minhas reservas",
       "profile": "Perfil",
       "coupons": "Cupons",
+      "waitlist": "Fila de espera",
       "messages": "Mensagens"
     },
     "signOut": "Sair",
@@ -181,7 +193,9 @@
       "save": "Salvar alterações",
       "saving": "Salvando…",
       "saved": "Perfil atualizado!",
-      "saveError": "Não foi possível salvar seu perfil."
+      "saveError": "Não foi possível salvar seu perfil.",
+      "marketingConsentLabel": "Quero receber lembretes e novidades por e-mail",
+      "marketingConsentHint": "Sem isso marcado, você só recebe e-mails essenciais sobre suas próprias reservas."
     },
     "coupons": {
       "title": "Cupons",
@@ -198,6 +212,21 @@
       "historyTitle": "Histórico de resgates",
       "noRedemptions": "Você ainda não usou nenhum cupom.",
       "redeemedOn": "Resgatado em"
+    },
+    "waitlist": {
+      "title": "Fila de espera",
+      "empty": "Você não está em nenhuma fila de espera.",
+      "waitingFor": "Esperando um horário de {service}",
+      "notifiedTitle": "Um horário abriu!",
+      "notifiedBody": "Você tem até {time} pra reservar esse horário.",
+      "claim": "Reservar agora",
+      "claiming": "Reservando…",
+      "claimed": "Reserva confirmada!",
+      "claimError": "Não foi possível reservar — talvez outra pessoa tenha reservado primeiro.",
+      "cancel": "Cancelar",
+      "cancelling": "Cancelando…",
+      "cancelled": "Você saiu da fila de espera.",
+      "cancelError": "Não foi possível cancelar."
     },
     "messages": {
       "title": "Mensagens",
@@ -601,9 +630,17 @@
       "feeCents": "Taxa (centavos)",
       "blockAfterCount": "Bloquear cliente após N faltas (0 = nunca)",
       "allowOverbooking": "Permitir overbooking por padrão",
+      "winbackLegend": "Lembrete de reativação (win-back)",
+      "winbackHint": "Envia um e-mail de lembrete pra clientes que pararam de voltar — só pra quem deu consentimento de marketing explícito na própria conta.",
+      "winbackThresholdDays": "Dias inativo até considerar lembrete",
+      "winbackCooldownDays": "Dias mínimos entre lembretes pro mesmo cliente",
       "saveRules": "Salvar regras",
       "rulesSaved": "Regras salvas.",
       "rulesSaveError": "Erro ao salvar regras.",
+      "referralTitle": "Indique outro dono de salão",
+      "referralHint": "Indique outro dono de salão e garanta uma das 20 vagas do Founder Plan.",
+      "referralCopy": "Copiar link",
+      "referralCopied": "Link copiado!",
       "closePeriod": "Fechar período",
       "reasonPlaceholder": "Motivo (ex.: Feriado, Reforma)",
       "closePeriodStart": "Início",
@@ -797,6 +834,13 @@
     "loadingSlots": "Carregando horários…",
     "noSlots": "Nenhum horário disponível para esta data.",
     "slotsError": "Não foi possível carregar os horários. Tente novamente.",
+    "waitlist": {
+      "prompt": "Avise-me quando abrir um horário neste dia",
+      "join": "Entrar na fila de espera",
+      "joining": "Entrando…",
+      "joined": "Pronto! Avisamos você por e-mail se abrir um horário.",
+      "joinError": "Não foi possível entrar na fila de espera. Tente novamente."
+    },
     "summaryDate": "Data",
     "summaryTime": "Horário",
     "summaryBusiness": "Negócio",
@@ -885,20 +929,10 @@
     "features": {
       "title": "Tudo que seu negócio precisa",
       "subtitle": "Uma plataforma completa, sem depender de planilhas, grupos de WhatsApp ou sistemas soltos.",
-      "multiTenantTitle": "Sua própria página",
-      "multiTenantBody": "Cada negócio recebe um subdomínio próprio com agendamento white-label, sem marca d'água, sem confusão de multi-tenant.",
-      "bookingTitle": "Reservas simples para os clientes",
-      "bookingBody": "O cliente escolhe serviço e horário e confirma na hora, sem ligação, sem ida e volta de mensagem. A disponibilidade atualiza em tempo real, então ninguém marca em cima de ninguém.",
-      "paymentsTitle": "Pagamentos com Stripe",
-      "paymentsBody": "Depósito, pré-pagamento total ou pagamento no local: você escolhe a regra por serviço.",
-      "teamTitle": "Equipe com permissões",
-      "teamBody": "Convide gerentes, profissionais e recepcionistas com acesso controlado por função.",
-      "securityTitle": "Segurança de verdade",
-      "securityBody": "Autenticação em dois fatores e isolamento de dados entre negócios à prova de falhas.",
-      "complianceTitle": "Conformidade com a LGPD",
-      "complianceBody": "Base legal de tratamento de dados, exportação e apagamento prontos para operar no Brasil.",
       "agendaTitle": "Uma agenda sob controle",
       "agendaBody": "Veja reservas, confirmações e faltas em um só lugar, sem precisar checar grupo de WhatsApp ou caderno. Você sabe o dia inteiro quem vem, quando e com quem.",
+      "bookingTitle": "Reservas simples para os clientes",
+      "bookingBody": "O cliente escolhe serviço e horário e confirma na hora, sem ligação, sem ida e volta de mensagem. A disponibilidade atualiza em tempo real, então ninguém marca em cima de ninguém.",
       "managementTitle": "Gestão do negócio em um só lugar",
       "managementBody": "Convide gerentes, profissionais e recepcionistas com acesso por papel: cada um vê só o que precisa. Você mantém o controle do negócio inteiro, mesmo sem estar lá o dia todo."
     },
@@ -910,6 +944,16 @@
       "step2Body": "Adicione equipe, serviços e horários de funcionamento.",
       "step3Title": "3. Compartilhe seu link",
       "step3Body": "Divulgue sua página de agendamento e comece a receber reservas."
+    },
+    "calculator": {
+      "title": "Quanto a falta está te custando?",
+      "subtitle": "Use os seus números. Nenhuma média de mercado, nenhuma estimativa nossa.",
+      "ticketLabel": "Valor médio do atendimento (R$)",
+      "noShowsLabel": "Faltas ou cancelamentos em cima da hora por semana",
+      "resultLabel": "Você deixa de receber por mês",
+      "perMonth": "/mês",
+      "comparison": "Isso é {multiple}x o valor de {fee} por mês.",
+      "disclaimer": "Conta feita com 4,33 semanas por mês. O sinal cobra na reserva a parte do valor que você definir em cada serviço."
     },
     "faq": {
       "title": "Perguntas frequentes",
@@ -933,15 +977,6 @@
     "mobileShowcase": {
       "title": "Seu negócio, no bolso de todo mundo",
       "subtitle": "O mesmo painel que sua equipe usa no computador, pronto em qualquer celular: veja a agenda, cadastre um cliente ou confirme um horário de onde estiver.",
-      "quickActions": "Ações rápidas",
-      "features": {
-        "overview": "Visão geral",
-        "agenda": "Agenda",
-        "services": "Serviços",
-        "customers": "Clientes",
-        "staff": "Equipe",
-        "more": "Mais"
-      },
       "agendaLabel": "Agenda",
       "teamLabel": "Equipe"
     },
@@ -962,14 +997,6 @@
       "dpaLink": "DPA",
       "copyright": "© {year} Bladiq. Todos os direitos reservados."
     },
-    "bonusBenefits": {
-      "title": "Por que escolher a Bladiq",
-      "trial": "7 dias de teste grátis, sem cartão",
-      "noCommission": "0% de comissão sobre seus clientes",
-      "lgpd": "Conforme a LGPD",
-      "stripe": "Pagamentos via Stripe",
-      "languages": "Português, inglês e alemão"
-    },
     "bookingExperience": {
       "title": "Agendar é rápido para o seu cliente",
       "subtitle": "Sem aplicativo, sem conta obrigatória. Só escolher, confirmar e já está na agenda.",
@@ -980,22 +1007,20 @@
       "step3Title": "Confirma e, se precisar, paga o sinal",
       "step3Body": "A reserva entra direto na sua agenda, com sinal cobrado quando você configurar essa regra."
     },
-    "calculator": {
-      "title": "Quanto a falta está te custando?",
-      "subtitle": "Use os seus números. Nenhuma média de mercado, nenhuma estimativa nossa.",
-      "resultLabel": "Você deixa de receber por mês",
-      "perMonth": "/mês",
-      "comparison": "Isso é {multiple}x o valor de {fee} por mês.",
-      "disclaimer": "Conta feita com 4,33 semanas por mês. O sinal cobra na reserva a parte do valor que você definir em cada serviço.",
-      "noShowsLabel": "Faltas ou cancelamentos em cima da hora por semana",
-      "ticketLabel": "Valor médio do atendimento (R$)"
-    },
     "mockup": {
-      "chooseSlotCta": "Ver horários",
+      "servicePlaceholder": "Serviço selecionado",
       "customerPlaceholder": "Cliente",
       "depositLabel": "Depósito",
-      "servicePlaceholder": "Serviço selecionado",
-      "statusConfirmed": "Confirmado"
+      "statusConfirmed": "Confirmado",
+      "chooseSlotCta": "Ver horários"
+    },
+    "bonusBenefits": {
+      "title": "Por que escolher a Bladiq",
+      "trial": "7 dias de teste grátis, sem cartão",
+      "noCommission": "0% de comissão sobre seus clientes",
+      "lgpd": "Conforme a LGPD",
+      "stripe": "Pagamentos via Stripe",
+      "languages": "Português, inglês e alemão"
     }
   },
   "signIn": {
@@ -1173,6 +1198,19 @@
       "heading": "Seu prazo de segurança está acabando",
       "body": "Como dono(a) da {organization}, você precisa ativar a autenticação em duas etapas (2FA) até {date}. Depois desse prazo, seu acesso ao painel ficará bloqueado até que você a ative. Leva menos de 2 minutos.",
       "cta": "Ativar 2FA agora"
+    },
+    "customerWinback": {
+      "subject": "Faz tempo que a gente não te vê na {organization}",
+      "heading": "Saudades de você",
+      "body": "Notamos que faz um tempo desde sua última visita na {organization}. Quando quiser, é só marcar um novo horário — levamos menos de um minuto."
+    },
+    "waitlist": {
+      "notified": {
+        "subject": "Abriu um horário! {service} na {organization}",
+        "heading": "O horário que você esperava abriu",
+        "body": "Um horário de {service} na {organization} ({date}) acabou de abrir. É por ordem de quem reservar primeiro — clique no botão abaixo pra garantir.",
+        "cta": "Reservar agora"
+      }
     }
   },
   "forgotPassword": {

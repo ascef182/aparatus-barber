@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Prisma client gerado:
     "generated/**",
+    // Tooling do Claude Code (scripts/skills próprios, não código do app):
+    ".claude/**",
   ]),
   {
     // Acesso ao banco só pela camada de serviço (lib/services). O isolamento

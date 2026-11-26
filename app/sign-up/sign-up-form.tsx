@@ -18,8 +18,11 @@ import { GoogleIcon } from "@/app/_components/ui/google-icon";
  * e-mail+senha ou Google. Depois disso, /onboarding decide o próximo passo
  * (wizard direto, já que não há session_id).
  */
-export function SignUpForm({ plan }: { plan?: string }) {
-  const onboardingUrl = plan ? `/onboarding?plan=${plan}` : "/onboarding";
+export function SignUpForm({ plan, referralCode }: { plan?: string; referralCode?: string }) {
+  const onboardingQuery = new URLSearchParams();
+  if (plan) onboardingQuery.set("plan", plan);
+  if (referralCode) onboardingQuery.set("ref", referralCode);
+  const onboardingUrl = onboardingQuery.size ? `/onboarding?${onboardingQuery}` : "/onboarding";
   const t = useTranslations("signUp");
   const tCommon = useTranslations("common");
   const [name, setName] = useState("");

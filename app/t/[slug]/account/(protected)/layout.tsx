@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CalendarDays, LayoutDashboard, User, Ticket, MessageCircle } from "lucide-react";
+import { ArrowLeft, CalendarDays, LayoutDashboard, User, Ticket, MessageCircle, Bell } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { getRootUrl, resolveTenantSlug } from "@/lib/tenant-host";
@@ -29,6 +29,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     { href: "/account/bookings", label: t("nav.bookings"), icon: <CalendarDays className="size-4 shrink-0" /> },
     { href: "/account/profile", label: t("nav.profile"), icon: <User className="size-4 shrink-0" /> },
     { href: "/account/coupons", label: t("nav.coupons"), icon: <Ticket className="size-4 shrink-0" /> },
+    { href: "/account/waitlist", label: t("nav.waitlist"), icon: <Bell className="size-4 shrink-0" /> },
     { href: "/account/messages", label: t("nav.messages"), icon: <MessageCircle className="size-4 shrink-0" /> },
   ];
   const userMenu = (

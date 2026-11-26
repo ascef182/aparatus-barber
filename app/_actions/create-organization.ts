@@ -21,7 +21,8 @@ import {
 import { ensureMfaGracePeriod } from "@/lib/services/member-service";
 import { upsertImpressum } from "@/lib/services/impressum-service";
 import { RESERVED_SUBDOMAINS } from "@/lib/tenant-host";
-import { getClientIp, hashIpAddress } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, hashIpAddress } from "@/lib/rate-limit";
+import { recordReferralIfPresent } from "@/lib/services/referral-service";
 
 const BUSINESS_CATEGORIES = [
   "BARBERSHOP",
@@ -84,6 +85,11 @@ const inputSchema = z.object({
   // para sinalizar reuso de dispositivo entre trials, nunca para bloquear
   // o cadastro (ver SIGNUP_DEVICE_REUSE_DETECTED abaixo).
   visitorId: z.string().max(64).optional(),
+  // Indicação "Early-Access" (idea #79, docs/marketing/plan.md §7) —
+  // `?ref=` capturado no onboarding (ver onboarding-wizard-form.tsx).
+  // Código desconhecido/expirado nunca bloqueia o cadastro, só não grava
+  // a indicação (ver recordReferralIfPresent).
+  referralCode: z.string().trim().max(20).optional(),
 });
 
 /**
@@ -115,6 +121,7 @@ export const createOrganization = authActionClient
         registerNumber,
         vatId,
         visitorId,
+        referralCode,
       },
       ctx,
     }) => {
@@ -165,6 +172,22 @@ export const createOrganization = authActionClient
           where: { id: organization.id },
           data: { category },
         });
+      }
+
+      // Fora de qualquer runWithTenant de propósito: Referral liga duas
+      // Organizations diferentes, e uma escrita assim dentro de um tenant
+      // context (se Referral estivesse em TENANT_MODELS) dispararia
+      // CrossTenantWriteError. Rate limit por IP — não há oracle que
+      // distinga código válido/invalido na resposta, mas ainda assim limita
+      // tentativas de enumeração por força bruta.
+      if (referralCode) {
+        const { allowed } = await checkRateLimit(
+          `signup-referral:${hashIpAddress(await getClientIp())}`,
+          { windowSeconds: 3600, max: 20 },
+        );
+        if (allowed) {
+          await recordReferralIfPresent(organization.id, referralCode);
+        }
       }
 
       if (claim) {

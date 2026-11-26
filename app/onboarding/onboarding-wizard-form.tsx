@@ -56,9 +56,11 @@ const slugify = (value: string) =>
 export function OnboardingWizardForm({
   sessionId,
   intendedPlan,
+  referralCode,
 }: {
   sessionId?: string;
   intendedPlan?: "STARTER" | "GROWTH" | "PRO";
+  referralCode?: string;
 }) {
   const t = useTranslations("onboarding");
   const tCommon = useTranslations("common");
@@ -244,6 +246,7 @@ export function OnboardingWizardForm({
               registerNumber: registerNumber || undefined,
               vatId: vatId || undefined,
               visitorId: visitorId ?? undefined,
+              referralCode: referralCode || undefined,
             });
           }}
         >

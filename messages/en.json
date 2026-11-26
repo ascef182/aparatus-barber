@@ -9,36 +9,47 @@
     "cta": "Back to home"
   },
   "pricing": {
-    "title": "Online booking for your business",
-    "subtitle": "7 days free, no credit card required. Cancel anytime.",
+    "title": "A flat fee, not a cut of every client",
+    "subtitle": "0% commission on clients you bring yourself. Cancel anytime.",
     "starterName": "Starter",
-    "starterTagline": "For getting started",
+    "starterTagline": "For a single location",
     "growthName": "Growth",
-    "growthTagline": "For growing chains",
+    "growthTagline": "For up to 3 locations",
     "proName": "Pro",
-    "proTagline": "For operations without limits",
+    "proTagline": "No limit on locations or staff",
     "perMonth": "/mo",
     "locations": "{count, plural, one {# location} other {# locations}}",
     "unlimitedLocations": "Unlimited locations",
     "staff": "{count, plural, one {# staff member} other {# staff members}}",
     "unlimitedStaff": "Unlimited staff",
+    "priceRowLabel": "Monthly fee",
+    "locationsRowLabel": "Locations",
+    "staffRowLabel": "Team",
+    "includedInAllPlans": "Included",
     "cta": "Start free trial",
     "trialNote": "No credit card required. Add one only if you keep your business after the 7-day trial.",
-    "popularBadge": "Most popular",
-    "featureOnlineBooking": "Unlimited online booking",
-    "featureStripePayments": "Stripe payments",
-    "featureEmailSupport": "Email support",
-    "featureBookingPage": "Your own 24/7 booking page",
-    "featureDeposit": "No-show deposit charged at booking",
-    "featureNoCommission": "0% commission on your clients",
-    "gaTitle": "Self-service plans",
-    "gaSubtitle": "7 days free, no credit card. Set it up yourself, on your own time.",
+    "popularBadge": "Recommended",
+    "founderBadge": "Founder Plan · {spots} spots",
+    "founderName": "Protected Calendar Protocol",
+    "founderTagline": "For barbershops and salons with 1 to 5 professionals who want to stop losing money to no-shows, with us at your side during setup.",
+    "founderStackCore": "Your own 24/7 booking page with a no-show deposit charged at booking",
+    "founderStackSetup": "Done-with-you setup: on a 30-minute call we configure services, staff, hours, and deposits",
+    "founderStackMigration": "Migration kit: ready-made copy for your Instagram bio, WhatsApp, and stories, plus a QR poster for the front desk",
+    "founderStackPolicy": "Ready-made cancellation policy, applied to every booking",
+    "founderStackSupport": "Direct support from the founder during the pilot",
+    "founderStackPrice": "Price locked for {months} months and 0% commission on your clients",
+    "founderPilot": "{pilotDays}-day free pilot, then",
+    "founderTerm": "for {months} months",
+    "founderAnchor": "An 8%-commission marketplace charges this much on every R$738 you earn.",
+    "founderCta": "Claim a spot",
+    "founderScarcity": "Only for the first {spots} partner businesses. After that, the plans below apply.",
     "guaranteeTitle": "Protected Chair Guarantee",
     "guaranteeBody": "If after {days} days on a paid plan, with your link published and deposits turned on, you don't receive a single online booking with a paid deposit, we refund the fee and redo the setup with you.",
-    "includedInAllPlans": "Included",
-    "locationsRowLabel": "Locations",
-    "priceRowLabel": "Monthly fee",
-    "staffRowLabel": "Team"
+    "gaTitle": "Self-service plans",
+    "gaSubtitle": "7 days free, no credit card. Set it up yourself, on your own time.",
+    "featureBookingPage": "Your own 24/7 booking page",
+    "featureDeposit": "No-show deposit charged at booking",
+    "featureNoCommission": "0% commission on your clients"
   },
   "cookieConsent": {
     "message": "We use essential cookies to run this site (sessions, tenant routing, theme). No marketing or tracking cookies.",
@@ -137,6 +148,7 @@
       "bookings": "My bookings",
       "profile": "Profile",
       "coupons": "Coupons",
+      "waitlist": "Waitlist",
       "messages": "Messages"
     },
     "signOut": "Sign out",
@@ -181,7 +193,9 @@
       "save": "Save changes",
       "saving": "Saving…",
       "saved": "Profile updated!",
-      "saveError": "Could not save your profile."
+      "saveError": "Could not save your profile.",
+      "marketingConsentLabel": "I want to receive reminders and news by email",
+      "marketingConsentHint": "Without this checked, you'll only get essential emails about your own bookings."
     },
     "coupons": {
       "title": "Coupons",
@@ -198,6 +212,21 @@
       "historyTitle": "Redemption history",
       "noRedemptions": "You haven't redeemed any coupons yet.",
       "redeemedOn": "Redeemed on"
+    },
+    "waitlist": {
+      "title": "Waitlist",
+      "empty": "You're not on any waitlist.",
+      "waitingFor": "Waiting for a {service} slot",
+      "notifiedTitle": "A slot opened up!",
+      "notifiedBody": "You have until {time} to book this slot.",
+      "claim": "Book now",
+      "claiming": "Booking…",
+      "claimed": "Booking confirmed!",
+      "claimError": "Couldn't book — someone else may have booked it first.",
+      "cancel": "Cancel",
+      "cancelling": "Cancelling…",
+      "cancelled": "You left the waitlist.",
+      "cancelError": "Couldn't cancel."
     },
     "messages": {
       "title": "Messages",
@@ -601,9 +630,17 @@
       "feeCents": "Fee (cents)",
       "blockAfterCount": "Block customer after N no-shows (0 = never)",
       "allowOverbooking": "Allow overbooking by default",
+      "winbackLegend": "Win-back reminder",
+      "winbackHint": "Sends a reminder email to customers who stopped coming back — only to those who gave explicit marketing consent in their own account.",
+      "winbackThresholdDays": "Days inactive before considering a reminder",
+      "winbackCooldownDays": "Minimum days between reminders for the same customer",
       "saveRules": "Save rules",
       "rulesSaved": "Rules saved.",
       "rulesSaveError": "Failed to save rules.",
+      "referralTitle": "Refer another salon owner",
+      "referralHint": "Refer another salon owner and lock in one of the 20 Founder Plan spots.",
+      "referralCopy": "Copy link",
+      "referralCopied": "Link copied!",
       "closePeriod": "Close period",
       "reasonPlaceholder": "Reason (e.g. Holiday, Renovation)",
       "closePeriodStart": "Start",
@@ -797,6 +834,13 @@
     "loadingSlots": "Loading available times…",
     "noSlots": "No times available for this date.",
     "slotsError": "Couldn't load the available times. Try again.",
+    "waitlist": {
+      "prompt": "Notify me when a slot opens up this day",
+      "join": "Join the waitlist",
+      "joining": "Joining…",
+      "joined": "Done! We'll email you if a slot opens up.",
+      "joinError": "Couldn't join the waitlist. Try again."
+    },
     "summaryDate": "Date",
     "summaryTime": "Time",
     "summaryBusiness": "Business",
@@ -885,20 +929,10 @@
     "features": {
       "title": "Everything your business needs",
       "subtitle": "One complete platform: no spreadsheets, WhatsApp groups, or disconnected tools.",
-      "multiTenantTitle": "Your own page",
-      "multiTenantBody": "Every business gets its own subdomain with white-label booking, no watermarks, no multi-tenant confusion.",
-      "bookingTitle": "Simple booking for customers",
-      "bookingBody": "Customers pick a service and time and confirm on the spot, no calls, no back-and-forth messages. Availability updates in real time, so no one gets double-booked.",
-      "paymentsTitle": "Payments via Stripe",
-      "paymentsBody": "Deposit, full prepayment, or pay-on-site: you choose the rule per service.",
-      "teamTitle": "Team with permissions",
-      "teamBody": "Invite managers, professionals, and receptionists with role-based access.",
-      "securityTitle": "Real security",
-      "securityBody": "Two-factor authentication and fail-closed data isolation between tenants.",
-      "complianceTitle": "LGPD compliance",
-      "complianceBody": "Data processing basis, export, and erasure, ready to operate in Brazil.",
       "agendaTitle": "A schedule under control",
       "agendaBody": "See bookings, confirmations, and no-shows in one place, no WhatsApp group or notebook to check. You know who's coming, when, and with whom, all day long.",
+      "bookingTitle": "Simple booking for customers",
+      "bookingBody": "Customers pick a service and time and confirm on the spot, no calls, no back-and-forth messages. Availability updates in real time, so no one gets double-booked.",
       "managementTitle": "Manage the business in one place",
       "managementBody": "Invite managers, professionals, and receptionists with role-based access: everyone sees only what they need. You stay in control of the whole business, even when you're not there all day."
     },
@@ -910,6 +944,16 @@
       "step2Body": "Add your team, services, and working hours.",
       "step3Title": "3. Share your link",
       "step3Body": "Share your booking page and start taking reservations."
+    },
+    "calculator": {
+      "title": "How much are no-shows costing you?",
+      "subtitle": "Use your own numbers. No market averages, no estimates from us.",
+      "ticketLabel": "Average service price (R$)",
+      "noShowsLabel": "No-shows or last-minute cancellations per week",
+      "resultLabel": "You lose each month",
+      "perMonth": "/mo",
+      "comparison": "That's {multiple}x {fee} per month.",
+      "disclaimer": "Based on 4.33 weeks per month. The deposit charges, at booking time, the share of the price you set for each service."
     },
     "faq": {
       "title": "Frequently asked questions",
@@ -933,15 +977,6 @@
     "mobileShowcase": {
       "title": "Your business, in everyone's pocket",
       "subtitle": "The same dashboard your team uses on desktop, ready to go on any phone: check the schedule, add a customer, or confirm a booking from anywhere.",
-      "quickActions": "Quick actions",
-      "features": {
-        "overview": "Overview",
-        "agenda": "Schedule",
-        "services": "Services",
-        "customers": "Customers",
-        "staff": "Staff",
-        "more": "More"
-      },
       "agendaLabel": "Schedule",
       "teamLabel": "Team"
     },
@@ -962,14 +997,6 @@
       "dpaLink": "DPA",
       "copyright": "© {year} Bladiq. All rights reserved."
     },
-    "bonusBenefits": {
-      "title": "Why choose Bladiq",
-      "trial": "7-day free trial, no card required",
-      "noCommission": "0% commission on your own customers",
-      "lgpd": "LGPD compliant",
-      "stripe": "Payments via Stripe",
-      "languages": "Portuguese, English, and German"
-    },
     "bookingExperience": {
       "title": "Booking is fast for your customer",
       "subtitle": "No app, no account required. Just pick, confirm, and it's on the schedule.",
@@ -980,22 +1007,20 @@
       "step3Title": "Confirm, and pay the deposit if needed",
       "step3Body": "The booking goes straight into your schedule, with a deposit charged if you set that rule."
     },
-    "calculator": {
-      "title": "How much are no-shows costing you?",
-      "subtitle": "Use your own numbers. No market averages, no estimates from us.",
-      "resultLabel": "You lose each month",
-      "perMonth": "/mo",
-      "comparison": "That's {multiple}x {fee} per month.",
-      "disclaimer": "Based on 4.33 weeks per month. The deposit charges, at booking time, the share of the price you set for each service.",
-      "noShowsLabel": "No-shows or last-minute cancellations per week",
-      "ticketLabel": "Average service price (R$)"
-    },
     "mockup": {
-      "chooseSlotCta": "See times",
+      "servicePlaceholder": "Selected service",
       "customerPlaceholder": "Customer",
       "depositLabel": "Deposit",
-      "servicePlaceholder": "Selected service",
-      "statusConfirmed": "Confirmed"
+      "statusConfirmed": "Confirmed",
+      "chooseSlotCta": "See times"
+    },
+    "bonusBenefits": {
+      "title": "Why choose Bladiq",
+      "trial": "7-day free trial, no card required",
+      "noCommission": "0% commission on your own customers",
+      "lgpd": "LGPD compliant",
+      "stripe": "Payments via Stripe",
+      "languages": "Portuguese, English, and German"
     }
   },
   "signIn": {
@@ -1173,6 +1198,19 @@
       "heading": "Your security deadline is almost here",
       "body": "As the owner of {organization}, you need to enable two-factor authentication (2FA) by {date}. After this deadline, your dashboard access will be blocked until you enable it. It takes less than 2 minutes.",
       "cta": "Enable 2FA now"
+    },
+    "customerWinback": {
+      "subject": "It's been a while since we saw you at {organization}",
+      "heading": "We miss you",
+      "body": "We noticed it's been a while since your last visit to {organization}. Whenever you're ready, book a new appointment — it only takes a minute."
+    },
+    "waitlist": {
+      "notified": {
+        "subject": "A slot opened up! {service} at {organization}",
+        "heading": "The slot you were waiting for just opened",
+        "body": "A {service} slot at {organization} ({date}) just opened up. It's first-come, first-served — click the button below to grab it.",
+        "cta": "Book now"
+      }
     }
   },
   "forgotPassword": {

@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth";
 import { isPlanLimitReached } from "@/lib/billing/plan-limits";
 import { db } from "@/lib/db";
 import { enqueueInvitationEmail } from "@/lib/notifications";
-import { bookingRulesV1Schema } from "@/lib/rules/schemas/v1";
+import { bookingRulesV2Schema } from "@/lib/rules/schemas/v2";
 import { ActionError, staffWriteActionClient } from "@/lib/safe-action";
 import { logAuditEvent } from "@/lib/services/audit-service";
 import {
@@ -286,7 +286,7 @@ export const updateCustomer = staffWriteActionClient({ customer: ["manage"] })
     return customer;
   });
 export const updateRules = staffWriteActionClient({ settings: ["manage"] })
-  .inputSchema(bookingRulesV1Schema)
+  .inputSchema(bookingRulesV2Schema)
   .action(async ({ parsedInput, ctx }) => {
     await saveRules(parsedInput, ctx.user.id);
     revalidatePath("/dashboard/settings");

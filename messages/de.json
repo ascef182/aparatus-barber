@@ -9,36 +9,47 @@
     "cta": "Zurück zur Startseite"
   },
   "pricing": {
-    "title": "Online-Buchung für Ihr Unternehmen",
-    "subtitle": "7 Tage kostenlos, keine Kreditkarte nötig. Jederzeit kündbar.",
+    "title": "Feste Monatsgebühr statt Anteil an jedem Kunden",
+    "subtitle": "0 % Provision auf Kunden, die Sie selbst mitbringen. Jederzeit kündbar.",
     "starterName": "Starter",
-    "starterTagline": "Für den Einstieg",
+    "starterTagline": "Für einen Standort",
     "growthName": "Growth",
-    "growthTagline": "Für wachsende Ketten",
+    "growthTagline": "Für bis zu 3 Standorte",
     "proName": "Pro",
-    "proTagline": "Für Betriebe ohne Limits",
+    "proTagline": "Ohne Limit bei Standorten und Team",
     "perMonth": "/Monat",
     "locations": "{count, plural, one {# Standort} other {# Standorte}}",
     "unlimitedLocations": "Unbegrenzte Standorte",
     "staff": "{count, plural, one {# Mitarbeiter} other {# Mitarbeiter}}",
     "unlimitedStaff": "Unbegrenzte Mitarbeiter",
+    "priceRowLabel": "Monatspreis",
+    "locationsRowLabel": "Standorte",
+    "staffRowLabel": "Team",
+    "includedInAllPlans": "Enthalten",
     "cta": "Kostenlos testen",
     "trialNote": "Keine Kreditkarte nötig. Nur erforderlich, wenn Sie Ihr Unternehmen nach den 7 Testtagen weiter nutzen möchten.",
-    "popularBadge": "Am beliebtesten",
-    "featureOnlineBooking": "Unbegrenzte Online-Buchungen",
-    "featureStripePayments": "Zahlungen über Stripe",
-    "featureEmailSupport": "E-Mail-Support",
-    "featureBookingPage": "Eigene Buchungsseite rund um die Uhr",
-    "featureDeposit": "Anzahlung gegen Nichterscheinen bei der Buchung",
-    "featureNoCommission": "0 % Provision auf Ihre Kunden",
-    "gaTitle": "Self-Service-Pläne",
-    "gaSubtitle": "7 Tage kostenlos, keine Kreditkarte. Sie richten alles selbst ein, wann Sie wollen.",
+    "popularBadge": "Empfohlen",
+    "founderBadge": "Founder-Plan · {spots} Plätze",
+    "founderName": "Protokoll Geschützter Kalender",
+    "founderTagline": "Für Barbershops und Salons mit 1 bis 5 Fachkräften, die kein Geld mehr durch Nichterscheinen verlieren wollen – mit uns an Ihrer Seite bei der Einrichtung.",
+    "founderStackCore": "Eigene Buchungsseite rund um die Uhr mit Anzahlung gegen Nichterscheinen",
+    "founderStackSetup": "Einrichtung gemeinsam mit Ihnen: In 30 Minuten konfigurieren wir Leistungen, Team, Zeiten und Anzahlung",
+    "founderStackMigration": "Umstiegs-Kit: fertige Texte für Instagram-Bio, WhatsApp und Stories plus QR-Aushang für den Empfang",
+    "founderStackPolicy": "Fertige Stornierungsregel, angewendet auf jede Buchung",
+    "founderStackSupport": "Direkter Support durch die Gründerin während des Pilots",
+    "founderStackPrice": "Preis für {months} Monate fixiert und 0 % Provision auf Ihre Kunden",
+    "founderPilot": "{pilotDays} Tage kostenloser Pilot, danach",
+    "founderTerm": "für {months} Monate",
+    "founderAnchor": "Ein Marktplatz mit 8 % Provision verlangt diesen Betrag bei je R$738 Umsatz.",
+    "founderCta": "Platz sichern",
+    "founderScarcity": "Nur für die ersten {spots} Partnerbetriebe. Danach gelten die Pläne unten.",
     "guaranteeTitle": "Garantie Geschützter Stuhl",
     "guaranteeBody": "Wenn Sie nach {days} Tagen im bezahlten Plan, mit veröffentlichtem Link und aktivierter Anzahlung, keine einzige Online-Buchung mit bezahlter Anzahlung erhalten, erstatten wir die Gebühr und richten alles noch einmal mit Ihnen ein.",
-    "includedInAllPlans": "Enthalten",
-    "locationsRowLabel": "Standorte",
-    "priceRowLabel": "Monatspreis",
-    "staffRowLabel": "Team"
+    "gaTitle": "Self-Service-Pläne",
+    "gaSubtitle": "7 Tage kostenlos, keine Kreditkarte. Sie richten alles selbst ein, wann Sie wollen.",
+    "featureBookingPage": "Eigene Buchungsseite rund um die Uhr",
+    "featureDeposit": "Anzahlung gegen Nichterscheinen bei der Buchung",
+    "featureNoCommission": "0 % Provision auf Ihre Kunden"
   },
   "cookieConsent": {
     "message": "Wir verwenden nur essenzielle Cookies für den Betrieb dieser Seite (Sitzung, Tenant-Routing, Theme). Keine Marketing- oder Tracking-Cookies.",
@@ -137,6 +148,7 @@
       "bookings": "Meine Buchungen",
       "profile": "Profil",
       "coupons": "Gutscheine",
+      "waitlist": "Warteliste",
       "messages": "Nachrichten"
     },
     "signOut": "Abmelden",
@@ -181,7 +193,9 @@
       "save": "Änderungen speichern",
       "saving": "Wird gespeichert…",
       "saved": "Profil aktualisiert!",
-      "saveError": "Profil konnte nicht gespeichert werden."
+      "saveError": "Profil konnte nicht gespeichert werden.",
+      "marketingConsentLabel": "Ich möchte Erinnerungen und Neuigkeiten per E-Mail erhalten",
+      "marketingConsentHint": "Ohne diese Option erhältst du nur wichtige E-Mails zu deinen eigenen Buchungen."
     },
     "coupons": {
       "title": "Gutscheine",
@@ -198,6 +212,21 @@
       "historyTitle": "Einlöseverlauf",
       "noRedemptions": "Du hast noch keine Gutscheine verwendet.",
       "redeemedOn": "Eingelöst am"
+    },
+    "waitlist": {
+      "title": "Warteliste",
+      "empty": "Du stehst auf keiner Warteliste.",
+      "waitingFor": "Wartet auf einen Termin für {service}",
+      "notifiedTitle": "Ein Termin ist frei geworden!",
+      "notifiedBody": "Du hast bis {time} Zeit, diesen Termin zu buchen.",
+      "claim": "Jetzt buchen",
+      "claiming": "Wird gebucht…",
+      "claimed": "Buchung bestätigt!",
+      "claimError": "Buchung fehlgeschlagen — jemand anderes hat ihn vielleicht schon gebucht.",
+      "cancel": "Abbrechen",
+      "cancelling": "Wird abgebrochen…",
+      "cancelled": "Du hast die Warteliste verlassen.",
+      "cancelError": "Abbrechen fehlgeschlagen."
     },
     "messages": {
       "title": "Nachrichten",
@@ -601,9 +630,17 @@
       "feeCents": "Gebühr (Cent)",
       "blockAfterCount": "Kunde nach N Nichterscheinen sperren (0 = nie)",
       "allowOverbooking": "Überbuchung standardmäßig erlauben",
+      "winbackLegend": "Reaktivierungs-Erinnerung (Win-back)",
+      "winbackHint": "Sendet eine Erinnerungs-E-Mail an Kunden, die nicht mehr wiederkommen — nur an diejenigen, die im eigenen Konto ausdrücklich Marketing-Einwilligung gegeben haben.",
+      "winbackThresholdDays": "Tage inaktiv, bevor eine Erinnerung erwogen wird",
+      "winbackCooldownDays": "Mindesttage zwischen Erinnerungen für denselben Kunden",
       "saveRules": "Regeln speichern",
       "rulesSaved": "Regeln gespeichert.",
       "rulesSaveError": "Fehler beim Speichern der Regeln.",
+      "referralTitle": "Einen anderen Salonbesitzer empfehlen",
+      "referralHint": "Empfiehl einem anderen Salonbesitzer Bladiq und sichert euch beide einen der 20 Plätze im Founder Plan.",
+      "referralCopy": "Link kopieren",
+      "referralCopied": "Link kopiert!",
       "closePeriod": "Zeitraum schließen",
       "reasonPlaceholder": "Grund (z. B. Feiertag, Renovierung)",
       "closePeriodStart": "Beginn",
@@ -797,6 +834,13 @@
     "loadingSlots": "Verfügbare Zeiten werden geladen…",
     "noSlots": "Keine Zeiten für dieses Datum verfügbar.",
     "slotsError": "Die verfügbaren Zeiten konnten nicht geladen werden. Versuchen Sie es erneut.",
+    "waitlist": {
+      "prompt": "Benachrichtige mich, wenn an diesem Tag ein Termin frei wird",
+      "join": "Warteliste beitreten",
+      "joining": "Wird beigetreten…",
+      "joined": "Fertig! Wir benachrichtigen Sie per E-Mail, wenn ein Termin frei wird.",
+      "joinError": "Beitritt zur Warteliste fehlgeschlagen. Versuchen Sie es erneut."
+    },
     "summaryDate": "Datum",
     "summaryTime": "Uhrzeit",
     "summaryBusiness": "Unternehmen",
@@ -885,20 +929,10 @@
     "features": {
       "title": "Alles, was Ihr Unternehmen braucht",
       "subtitle": "Eine komplette Plattform: ohne Excel-Tabellen, WhatsApp-Gruppen oder verstreute Systeme.",
-      "multiTenantTitle": "Ihre eigene Seite",
-      "multiTenantBody": "Jedes Unternehmen erhält eine eigene Subdomain mit White-Label-Buchung, ohne Wasserzeichen, ohne Multi-Tenant-Verwirrung.",
-      "bookingTitle": "Einfache Buchung für Kunden",
-      "bookingBody": "Kunden wählen Leistung und Uhrzeit und bestätigen sofort, ohne Anruf, ohne Nachrichten hin und her. Die Verfügbarkeit aktualisiert sich in Echtzeit, sodass niemand doppelt gebucht wird.",
-      "paymentsTitle": "Zahlungen über Stripe",
-      "paymentsBody": "Anzahlung, vollständige Vorauszahlung oder Zahlung vor Ort: Sie legen die Regel pro Leistung fest.",
-      "teamTitle": "Team mit Berechtigungen",
-      "teamBody": "Laden Sie Manager, Fachkräfte und Rezeption mit rollenbasiertem Zugriff ein.",
-      "securityTitle": "Echte Sicherheit",
-      "securityBody": "Zwei-Faktor-Authentifizierung und ausfallsichere Datentrennung zwischen Mandanten.",
-      "complianceTitle": "LGPD-Konformität",
-      "complianceBody": "Rechtsgrundlage der Datenverarbeitung, Datenexport und -löschung, startklar für den Betrieb in Brasilien.",
       "agendaTitle": "Ein Terminplan unter Kontrolle",
       "agendaBody": "Sehen Sie Buchungen, Bestätigungen und No-Shows an einem Ort, ohne WhatsApp-Gruppe oder Notizbuch. Sie wissen den ganzen Tag, wer kommt, wann und bei wem.",
+      "bookingTitle": "Einfache Buchung für Kunden",
+      "bookingBody": "Kunden wählen Leistung und Uhrzeit und bestätigen sofort, ohne Anruf, ohne Nachrichten hin und her. Die Verfügbarkeit aktualisiert sich in Echtzeit, sodass niemand doppelt gebucht wird.",
       "managementTitle": "Das Geschäft an einem Ort verwalten",
       "managementBody": "Laden Sie Manager, Fachkräfte und Rezeption mit rollenbasiertem Zugriff ein: jeder sieht nur, was er braucht. Sie behalten die Kontrolle über das ganze Geschäft, auch wenn Sie nicht den ganzen Tag da sind."
     },
@@ -910,6 +944,16 @@
       "step2Body": "Team, Leistungen und Öffnungszeiten hinzufügen.",
       "step3Title": "3. Ihren Link teilen",
       "step3Body": "Teilen Sie Ihre Buchungsseite und erhalten Sie Ihre ersten Reservierungen."
+    },
+    "calculator": {
+      "title": "Was kosten Sie Nichterscheinen?",
+      "subtitle": "Mit Ihren eigenen Zahlen. Keine Marktdurchschnitte, keine Schätzungen von uns.",
+      "ticketLabel": "Durchschnittlicher Leistungspreis (R$)",
+      "noShowsLabel": "Nichterscheinen oder kurzfristige Absagen pro Woche",
+      "resultLabel": "Ihnen entgehen pro Monat",
+      "perMonth": "/Monat",
+      "comparison": "Das ist das {multiple}-Fache von {fee} pro Monat.",
+      "disclaimer": "Gerechnet mit 4,33 Wochen pro Monat. Die Anzahlung berechnet bei der Buchung den Anteil, den Sie pro Leistung festlegen."
     },
     "faq": {
       "title": "Häufige Fragen",
@@ -933,15 +977,6 @@
     "mobileShowcase": {
       "title": "Ihr Unternehmen, in jeder Hosentasche",
       "subtitle": "Dasselbe Dashboard, das Ihr Team am Desktop nutzt, einsatzbereit auf jedem Handy: Termine prüfen, Kunden anlegen oder Buchungen bestätigen, von überall.",
-      "quickActions": "Schnellzugriff",
-      "features": {
-        "overview": "Übersicht",
-        "agenda": "Termine",
-        "services": "Leistungen",
-        "customers": "Kunden",
-        "staff": "Team",
-        "more": "Mehr"
-      },
       "agendaLabel": "Termine",
       "teamLabel": "Team"
     },
@@ -962,14 +997,6 @@
       "dpaLink": "AVV",
       "copyright": "© {year} Bladiq. Alle Rechte vorbehalten."
     },
-    "bonusBenefits": {
-      "title": "Warum Bladiq",
-      "trial": "7 Tage kostenlos testen, keine Kreditkarte nötig",
-      "noCommission": "0% Provision auf Ihre eigenen Kunden",
-      "lgpd": "LGPD-konform",
-      "stripe": "Zahlungen über Stripe",
-      "languages": "Portugiesisch, Englisch und Deutsch"
-    },
     "bookingExperience": {
       "title": "Buchen geht schnell für Ihre Kunden",
       "subtitle": "Keine App, kein Konto nötig. Einfach auswählen, bestätigen, und der Termin steht.",
@@ -980,22 +1007,20 @@
       "step3Title": "Bestätigen und, falls nötig, die Anzahlung zahlen",
       "step3Body": "Die Buchung landet direkt in Ihrem Terminplan, mit Anzahlung, wenn Sie diese Regel einstellen."
     },
-    "calculator": {
-      "title": "Was kosten Sie Nichterscheinen?",
-      "subtitle": "Mit Ihren eigenen Zahlen. Keine Marktdurchschnitte, keine Schätzungen von uns.",
-      "resultLabel": "Ihnen entgehen pro Monat",
-      "perMonth": "/Monat",
-      "comparison": "Das ist das {multiple}-Fache von {fee} pro Monat.",
-      "disclaimer": "Gerechnet mit 4,33 Wochen pro Monat. Die Anzahlung berechnet bei der Buchung den Anteil, den Sie pro Leistung festlegen.",
-      "noShowsLabel": "Nichterscheinen oder kurzfristige Absagen pro Woche",
-      "ticketLabel": "Durchschnittlicher Leistungspreis (R$)"
-    },
     "mockup": {
-      "chooseSlotCta": "Uhrzeiten ansehen",
+      "servicePlaceholder": "Ausgewählte Leistung",
       "customerPlaceholder": "Kunde",
       "depositLabel": "Anzahlung",
-      "servicePlaceholder": "Ausgewählte Leistung",
-      "statusConfirmed": "Bestätigt"
+      "statusConfirmed": "Bestätigt",
+      "chooseSlotCta": "Uhrzeiten ansehen"
+    },
+    "bonusBenefits": {
+      "title": "Warum Bladiq",
+      "trial": "7 Tage kostenlos testen, keine Kreditkarte nötig",
+      "noCommission": "0% Provision auf Ihre eigenen Kunden",
+      "lgpd": "LGPD-konform",
+      "stripe": "Zahlungen über Stripe",
+      "languages": "Portugiesisch, Englisch und Deutsch"
     }
   },
   "signIn": {
@@ -1173,6 +1198,19 @@
       "heading": "Ihre Sicherheitsfrist läuft bald ab",
       "body": "Als Inhaber(in) von {organization} müssen Sie die Zwei-Faktor-Authentifizierung (2FA) bis {date} aktivieren. Nach dieser Frist wird Ihr Dashboard-Zugriff gesperrt, bis Sie sie aktivieren. Es dauert weniger als 2 Minuten.",
       "cta": "2FA jetzt aktivieren"
+    },
+    "customerWinback": {
+      "subject": "Es ist eine Weile her, dass wir Sie bei {organization} gesehen haben",
+      "heading": "Wir vermissen Sie",
+      "body": "Uns ist aufgefallen, dass Ihr letzter Besuch bei {organization} schon eine Weile zurückliegt. Buchen Sie jederzeit einen neuen Termin — es dauert nur eine Minute."
+    },
+    "waitlist": {
+      "notified": {
+        "subject": "Ein Termin ist frei geworden! {service} bei {organization}",
+        "heading": "Der Termin, auf den Sie gewartet haben, ist frei",
+        "body": "Ein Termin für {service} bei {organization} ({date}) ist gerade frei geworden. Wer zuerst kommt, mahlt zuerst — klicken Sie unten, um ihn zu sichern.",
+        "cta": "Jetzt buchen"
+      }
     }
   },
   "forgotPassword": {

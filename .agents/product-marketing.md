@@ -28,6 +28,14 @@
 - Taxa do Stripe é separada e transparente — a Bladiq não lucra em cima dela.
 - Sem comissão de diretório durante a validação.
 
+## Offer (Grand Slam Offer, 2026-09-29)
+
+Fonte: `docs/marketing/grand-slam-offer.md`. Resumo para as skills:
+- **Nome:** Protocolo Agenda Blindada (Founder Plan). **Promessa:** "Cliente faltou? O horário já está pago."
+- **Stack:** página de agendamento 24/7 com sinal anti-falta, setup feito com você (30 min), Kit de Migração, política de cancelamento pronta, suporte direto com a fundadora durante o piloto, preço travado por 12 meses e 0% de comissão.
+- **Âncora:** calculadora de no-show na landing, com os números do próprio dono. **Não inventar valor em R$ por item do stack.**
+- **Garantia "Cadeira Protegida":** implementada mas **desligada** (`GUARANTEE_ENABLED`). Não prometer garantia em copy até ela ser ligada.
+
 ## Target Audience
 
 **Target companies:** Barbearia, salão de cabelo, estúdio de unha e salão de beleza **dono-operados**, tipicamente 1-5 profissionais. **Foco geográfico (atualizado 2026-09-24, pivô confirmado): Brasil.** A versão anterior deste documento (v2, 2026-08-24) mirava lusófono-Europa (Lisboa/Porto + diáspora na Alemanha) e afirmava explicitamente que não era um pivô para o Brasil — essa decisão foi revertida: a fundadora está no Brasil e hoje não tem ninguém disponível na Europa pra cuidar de imprensa/relações públicas lá, o que tornava a aposta europeia mais frágil. Cidade-base ou recorte regional específico dentro do Brasil **ainda não definido** (decisão aberta, ver `docs/marketing/plan.md` §13). As listas de prospecção feitas para Portugal/Alemanha (`docs/marketing/prospects-list.md` e os exports Vibe Prospecting) ficam como estão no repo — não descartadas, mas não são mais a lista ativa. O onboarding público só aceita `BARBERSHOP`, `HAIR_SALON`, `NAIL_SALON`, `BEAUTY_SALON`.

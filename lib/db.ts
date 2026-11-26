@@ -38,6 +38,7 @@ const TENANT_MODELS = new Set([
   "Message",
   "CustomerCoupon",
   "NotificationLog",
+  "WaitlistEntry",
 ]);
 
 // Operações cujo `where` aceita filtro composto (lista não-única).

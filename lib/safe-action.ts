@@ -203,13 +203,15 @@ export const customerActionClient = tenantActionClient.use(
 
 /**
  * Cliente para actions da plataforma (SuperAdmin) — escopo cross-tenant
- * explícito via runWithPlatformScope.
+ * explícito via runWithPlatformScope. Mantém `user` no ctx (quem está
+ * chamando, não só se pode) — sem consumidor até agora, mas qualquer action
+ * que precise registrar autoria (ex.: markReferralConverted) depende disso.
  */
 export const platformAdminActionClient = authActionClient.use(
   async ({ next, ctx }) => {
     if (ctx.user.role !== "superadmin") {
       throw new ActionError("Unauthorized");
     }
-    return runWithPlatformScope(() => next({ ctx: {} }));
+    return runWithPlatformScope(() => next({ ctx: { user: ctx.user } }));
   },
 );

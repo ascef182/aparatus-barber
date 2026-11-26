@@ -27,7 +27,9 @@ export type AuditAction =
   | "QUOTE_REQUEST_CREATED"
   | "QUOTE_REQUEST_STATUS_UPDATED"
   | "SIGNUP_DEVICE_REUSE_DETECTED"
-  | "CHECKOUT_DEVICE_REUSE_DETECTED";
+  | "CHECKOUT_DEVICE_REUSE_DETECTED"
+  | "WAITLIST_JOINED"
+  | "WAITLIST_CLAIMED";
 
 /**
  * Trilha de auditoria — append-only, sem update/delete pela aplicação.

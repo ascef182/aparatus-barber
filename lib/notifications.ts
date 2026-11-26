@@ -4,13 +4,12 @@ import { getEmailTranslator } from "@/lib/email-translations";
 import { renderBrandedEmail } from "@/lib/email-template";
 import { buildBookingIcs } from "@/lib/ics";
 import { logger } from "@/lib/logger";
+import { redisConnection as connection } from "@/lib/redis-connection";
 
 export type BookingNotificationJob = {
   bookingId: string;
   type: "confirmation" | "cancellation" | "reminder" | "expired";
 };
-
-const connection = { url: process.env.REDIS_URL ?? "redis://localhost:6379" };
 
 // Sem listener de 'error', um evento 'error' emitido pela conexão Redis
 // subjacente (ex.: blip de rede num Redis gerenciado) derruba o processo
@@ -129,6 +128,85 @@ export async function scheduleMfaReminderSweep() {
     "sweep-mfa-reminders",
     {},
     { jobId: "sweep-mfa-reminders", repeat: { every: 60 * 60_000 }, removeOnComplete: 10, removeOnFail: 10 },
+  );
+}
+
+/**
+ * Varredura diária (mesmo padrão de scheduleMfaReminderSweep) que, por
+ * tenant com `winback.enabled` nas regras (lib/rules/schemas/v2.ts), busca
+ * clientes inativos com consentimento de marketing e enfileira um
+ * lembrete cada — a decisão de quem é candidato fica em
+ * lib/services/winback-service.ts, não aqui. Diário (não a cada hora
+ * como o de 2FA) porque a unidade de configuração é em dias.
+ */
+export const winbackMaintenance = new Queue("winback-maintenance", { connection });
+winbackMaintenance.on("error", logQueueError("winback-maintenance"));
+
+export async function scheduleWinbackSweep() {
+  await winbackMaintenance.add(
+    "sweep-winback-candidates",
+    {},
+    { jobId: "sweep-winback-candidates", repeat: { every: 24 * 60 * 60_000 }, removeOnComplete: 10, removeOnFail: 10 },
+  );
+}
+
+export type WinbackNotificationJob = { customerId: string };
+
+/**
+ * jobId determinístico por dia (não só por customerId) — se o sweep
+ * rodasse duas vezes no mesmo dia por algum motivo (restart, replay),
+ * BullMQ deduplica o enfileiramento em vez de mandar dois e-mails antes
+ * que markWinbackNudgeSent tenha chance de registrar o primeiro envio.
+ */
+export const winbackNotifications = new Queue<WinbackNotificationJob>("winback-notifications", { connection });
+winbackNotifications.on("error", logQueueError("winback-notifications"));
+
+export async function enqueueWinbackNotification(job: WinbackNotificationJob) {
+  const today = new Date().toISOString().slice(0, 10);
+  await winbackNotifications.add("notify", job, {
+    jobId: `winback-${job.customerId}-${today}`,
+    attempts: 5,
+    backoff: { type: "exponential", delay: 1000 },
+    removeOnComplete: 500,
+    removeOnFail: 1000,
+  });
+}
+
+export type WaitlistNotificationJob = { waitlistEntryId: string };
+
+export const waitlistNotifications = new Queue<WaitlistNotificationJob>("waitlist-notifications", { connection });
+waitlistNotifications.on("error", logQueueError("waitlist-notifications"));
+
+export async function enqueueWaitlistNotification(job: WaitlistNotificationJob) {
+  await waitlistNotifications.add("notify", job, {
+    // jobId fixo por entrada: se notifyMatchingWaitlistEntries for chamado
+    // de novo pro mesmo cancelamento (retry de job, por exemplo), BullMQ
+    // deduplica o enfileiramento em vez de mandar o e-mail duas vezes.
+    jobId: `waitlist-notify-${job.waitlistEntryId}`,
+    attempts: 5,
+    backoff: { type: "exponential", delay: 1000 },
+    removeOnComplete: 500,
+    removeOnFail: 1000,
+  });
+}
+
+/**
+ * Varredura de manutenção (mesmo padrão de scheduleStaleHoldSweep) que
+ * reverte entradas NOTIFIED cuja janela de reivindicação passou de volta
+ * pra ACTIVE — a decisão de quais entradas fica em
+ * lib/services/waitlist-service.ts. De hora em hora (não diário como
+ * win-back): a janela de reivindicação é medida em horas, uma varredura
+ * diária deixaria clientes com a notificação "presa" expirada por até um
+ * dia antes de voltarem a concorrer pela próxima vaga.
+ */
+export const waitlistMaintenance = new Queue("waitlist-maintenance", { connection });
+waitlistMaintenance.on("error", logQueueError("waitlist-maintenance"));
+
+export async function scheduleWaitlistMaintenanceSweep() {
+  await waitlistMaintenance.add(
+    "expire-stale-waitlist-notifications",
+    {},
+    { jobId: "expire-stale-waitlist-notifications", repeat: { every: 60 * 60_000 }, removeOnComplete: 10, removeOnFail: 10 },
   );
 }
 
