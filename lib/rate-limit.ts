@@ -57,6 +57,15 @@ export const authSecondaryStorage = {
   delete: async (key: string) => {
     await redis.del(key);
   },
+  getAndDelete: (key: string) => redis.getdel(key),
+  increment: async (key: string, ttl: number) => {
+    const [[, count]] = (await redis
+      .multi()
+      .incr(key)
+      .expire(key, ttl, "NX")
+      .exec()) as [[Error | null, number], unknown];
+    return count;
+  },
 };
 
 export async function getClientIp(): Promise<string> {
