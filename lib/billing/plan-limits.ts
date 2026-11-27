@@ -23,3 +23,26 @@ export function isPlanLimitReached(plan: SubscriptionPlan | null, count: number,
   const limit = resource === "staff" ? getPlanStaffLimit(plan) : PLAN_LIMITS[plan ?? TRIAL_PLAN].locations;
   return limit !== null && count >= limit;
 }
+
+const PLAN_DISPLAY_NAMES: Record<SubscriptionPlan, string> = {
+  SOLO: "Solo",
+  EQUIPE: "Equipe",
+  BARBEARIA: "Barbearia",
+  STARTER: "Starter",
+  GROWTH: "Growth",
+  PRO: "Pro",
+};
+
+/**
+ * Trava de downgrade: impede contratar um plano que nao comporta os
+ * profissionais ativos. Lanca Error simples (nao ActionError) para nao
+ * acoplar este modulo puro a lib/safe-action; a action converte.
+ */
+export function assertPlanFitsCurrentUsage(plan: SubscriptionPlan, activeStaffCount: number): void {
+  const limit = getPlanStaffLimit(plan);
+  if (limit !== null && activeStaffCount > limit) {
+    throw new Error(
+      `Você tem ${activeStaffCount} profissionais ativos e o plano ${PLAN_DISPLAY_NAMES[plan]} permite no máximo ${limit}. Desative profissionais ou escolha um plano maior.`,
+    );
+  }
+}

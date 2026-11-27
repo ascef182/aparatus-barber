@@ -13,3 +13,8 @@ process.env.RUNTIME_DATABASE_URL = inject("appRuntimeDatabaseUrl");
 // x-forwarded-for, então é esse o header que getIpFromHeaders precisa
 // confiar durante os testes (lib/rate-limit.ts).
 process.env.TRUSTED_PROXY_IP_HEADER = "x-forwarded-for";
+
+// Price ids fixos para os testes de checkout (lib/stripe.ts le no import).
+process.env.STRIPE_PRICE_SOLO_MONTHLY = "price_test_solo";
+process.env.STRIPE_PRICE_EQUIPE_MONTHLY = "price_test_equipe";
+process.env.STRIPE_PRICE_BARBEARIA_MONTHLY = "price_test_barbearia";
