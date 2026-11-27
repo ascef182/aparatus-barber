@@ -6,6 +6,7 @@ import { createSubscriptionCheckout } from "@/app/_actions/create-subscription-c
 import { createConnectOnboarding } from "@/app/_actions/create-connect-onboarding";
 import { createBillingPortal } from "@/app/_actions/create-billing-portal";
 import { getVisitorId } from "@/lib/fingerprint-client";
+import type { SubscriptionPlan } from "@/generated/prisma/client";
 
 export function BillingControls({
   hasSubscription,
@@ -16,7 +17,7 @@ export function BillingControls({
   hasSubscription: boolean;
   hasConnect: boolean;
   chargesEnabled: boolean;
-  intendedPlan?: "STARTER" | "GROWTH" | "PRO" | null;
+  intendedPlan?: SubscriptionPlan | null;
 }) {
   const t = useTranslations("dashboard.billing");
   // Sem onError, uma action bloqueada (trial vencido, 2FA vencido, erro do

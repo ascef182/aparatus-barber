@@ -1,8 +1,35 @@
 import { describe, expect, test } from "vitest";
-import { isPlanLimitReached } from "@/lib/billing/plan-limits";
+import { SubscriptionPlan } from "@/generated/prisma/client";
+import { PLAN_LIMITS, getPlanStaffLimit, isPlanLimitReached } from "@/lib/billing/plan-limits";
 
 describe("plan limits", () => {
   test("enforces Starter and Growth limits", () => { expect(isPlanLimitReached("STARTER", 1, "locations")).toBe(true); expect(isPlanLimitReached("STARTER", 4, "staff")).toBe(false); expect(isPlanLimitReached("GROWTH", 20, "staff")).toBe(true); });
   test("does not limit Pro", () => expect(isPlanLimitReached("PRO", 9999, "staff")).toBe(false));
-  test("uses Starter limits during trial", () => expect(isPlanLimitReached(null, 1, "locations")).toBe(true));
+  test("trial uses the Barbearia ceiling for staff", () => {
+    expect(isPlanLimitReached(null, 5, "staff")).toBe(false);
+    expect(isPlanLimitReached(null, 6, "staff")).toBe(true);
+    expect(isPlanLimitReached(null, 1, "locations")).toBe(true);
+  });
+  test("enforces Solo, Equipe and Barbearia staff limits", () => {
+    expect(isPlanLimitReached("SOLO", 1, "staff")).toBe(true);
+    expect(isPlanLimitReached("SOLO", 0, "staff")).toBe(false);
+    expect(isPlanLimitReached("EQUIPE", 3, "staff")).toBe(true);
+    expect(isPlanLimitReached("EQUIPE", 2, "staff")).toBe(false);
+    expect(isPlanLimitReached("BARBEARIA", 6, "staff")).toBe(true);
+    expect(isPlanLimitReached("BARBEARIA", 5, "staff")).toBe(false);
+    expect(isPlanLimitReached("SOLO", 1, "locations")).toBe(true);
+  });
+  test("new plan prices in cents", () => {
+    expect(PLAN_LIMITS.SOLO.priceInCents).toBe(5990);
+    expect(PLAN_LIMITS.EQUIPE.priceInCents).toBe(7490);
+    expect(PLAN_LIMITS.BARBEARIA.priceInCents).toBe(9990);
+  });
+  test("getPlanStaffLimit", () => {
+    expect(getPlanStaffLimit("EQUIPE")).toBe(3);
+    expect(getPlanStaffLimit(null)).toBe(6);
+    expect(getPlanStaffLimit("PRO")).toBeNull();
+  });
+  test("every SubscriptionPlan enum value has a defined limits entry", () => {
+    for (const plan of Object.values(SubscriptionPlan)) expect(PLAN_LIMITS[plan]).toBeDefined();
+  });
 });

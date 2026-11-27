@@ -52,6 +52,9 @@ enum SubscriptionPlan {
   STARTER
   GROWTH
   PRO
+  SOLO
+  EQUIPE
+  BARBEARIA
 }
 
 enum SubscriptionStatus {
