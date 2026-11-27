@@ -130,6 +130,13 @@ export function setConnectAccountCapabilities(
   });
 }
 
+/**
+ * Carência de pagamento: quantos dias uma assinatura `past_due` segue com a
+ * agenda funcionando antes de qualquer ação do plano. `past_due` só marca
+ * `subscriptionStatus`; o gate de acesso (`safe-action`) olha `status`.
+ */
+export const GRACE_PERIOD_DAYS = 7;
+
 export type SubscriptionUpdate = {
   plan: SubscriptionPlan;
   stripeSubscriptionId: string;
@@ -142,7 +149,9 @@ export type SubscriptionUpdate = {
 
 /**
  * Espelha a assinatura Stripe na Organization; CANCELED move o status para
- * CHURNED. Serve tanto a claim inicial (onboarding, com stripeCustomerId +
+ * CHURNED. CHURNED bloqueia ações (safe-action) mas NUNCA apaga dados:
+ * bookings, clientes e serviços são retidos (ver docs/data-retention-policy.md).
+ * Serve tanto a claim inicial (onboarding, com stripeCustomerId +
  * trialEndsAt) quanto as atualizações via webhook de billing.
  */
 export async function updateSubscriptionFromStripe(organizationId: string, update: SubscriptionUpdate) {

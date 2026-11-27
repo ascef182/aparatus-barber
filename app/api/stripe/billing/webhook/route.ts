@@ -9,6 +9,7 @@ import {
   markStripeEventProcessed,
 } from "@/lib/services/stripe-event-service";
 import {
+  GRACE_PERIOD_DAYS,
   getOrganizationByStripeSubscriptionId,
   updateSubscriptionFromStripe,
 } from "@/lib/services/organization-service";
@@ -78,7 +79,9 @@ export async function POST(request: Request) {
             subscription.items.data[0]?.current_period_end * 1000,
           ),
           gracePeriodEndsAt:
-            status === "PAST_DUE" ? new Date(Date.now() + 7 * 86400000) : null,
+            status === "PAST_DUE"
+              ? new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000)
+              : null,
         });
       }
     }
