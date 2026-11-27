@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -92,7 +94,16 @@ beforeAll(async () => {
 
 afterAll(async () => {
   const orgIds = [org.id, noSubOrg.id, otherOrg.id];
-  await prisma.stripeEvent.deleteMany({ where: { id: { in: eventIds } } });
+  // auditLog é append-only para app_runtime e sem FK para a org: limpeza via role owner.
+  const owner = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  try {
+    await owner.auditLog.deleteMany({ where: { organizationId: { in: orgIds } } });
+    await owner.stripeEvent.deleteMany({ where: { id: { in: eventIds } } });
+  } finally {
+    await owner.$disconnect();
+  }
   await prisma.member.deleteMany({ where: { organizationId: { in: orgIds } } });
   await prisma.user.deleteMany({ where: { id: { in: Object.values(users) } } });
   await prisma.organization.deleteMany({ where: { id: { in: orgIds } } });

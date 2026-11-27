@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
 
 const mocks = vi.hoisted(() => ({ host: "", sessionUserId: "" }));
 
@@ -47,6 +49,7 @@ const hookOrg = { id: randomUUID(), slug: `hook-${suffix}` };
 const userId = randomUUID();
 const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const webhookEventId = `evt_${randomUUID()}`;
 
 // Actions mínimas que exercitam só o gate de status do safe-action.
 const tenantProbe = tenantActionClient
@@ -84,6 +87,9 @@ beforeAll(async () => {
   });
   await prisma.member.create({
     data: { id: randomUUID(), organizationId: pastDueOrg.id, userId, role: "owner" },
+  });
+  await prisma.member.create({
+    data: { id: randomUUID(), organizationId: churnOrg.id, userId, role: "owner" },
   });
   await runWithPlatformScope(async () => {
     const location = await db.location.create({
@@ -134,11 +140,26 @@ afterAll(async () => {
     await db.staff.deleteMany({ where: { organizationId: churnOrg.id } });
     await db.location.deleteMany({ where: { organizationId: churnOrg.id } });
   });
-  await prisma.member.deleteMany({ where: { organizationId: pastDueOrg.id } });
+  await prisma.member.deleteMany({
+    where: { organizationId: { in: [pastDueOrg.id, churnOrg.id] } },
+  });
   await prisma.user.deleteMany({ where: { id: userId } });
   await prisma.organization.deleteMany({
     where: { id: { in: [pastDueOrg.id, churnOrg.id, hookOrg.id] } },
   });
+  // auditLog é append-only para a role app_runtime (REVOKE DELETE) e não tem
+  // FK para a org, então a limpeza usa a role owner (DATABASE_URL).
+  const owner = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+  try {
+    await owner.auditLog.deleteMany({
+      where: { organizationId: { in: [pastDueOrg.id, churnOrg.id, hookOrg.id] } },
+    });
+    await owner.stripeEvent.deleteMany({ where: { id: webhookEventId } });
+  } finally {
+    await owner.$disconnect();
+  }
   await prisma.$disconnect();
 });
 
@@ -189,10 +210,27 @@ describe("cancelamento: bloqueia ações mas retém os dados", () => {
   });
 });
 
+describe("controle negativo: após o cancelamento as probes bloqueiam", () => {
+  // Prova que tenantProbe/publicProbe conseguem falhar; sem isso os testes
+  // de carência acima passariam mesmo com o gate de status quebrado.
+  test("org CHURNED: tenantProbe e publicProbe falham", async () => {
+    const reloaded = await prisma.organization.findUniqueOrThrow({ where: { id: churnOrg.id } });
+    expect(reloaded.status).toBe("CHURNED");
+    mocks.host = `${churnOrg.slug}.${rootDomain}`;
+    mocks.sessionUserId = userId;
+    const tenant = await tenantProbe({});
+    expect(tenant?.serverError).toBe("Organização indisponível.");
+    expect(tenant?.data).toBeUndefined();
+    const pub = await publicProbe({});
+    expect(pub?.serverError).toBe("Organização indisponível.");
+    expect(pub?.data).toBeUndefined();
+  });
+});
+
 describe("webhook past_due", () => {
   test("grava gracePeriodEndsAt = agora + GRACE_PERIOD_DAYS e o audit SUBSCRIPTION_CHANGED", async () => {
     const body = JSON.stringify({
-      id: `evt_${randomUUID()}`,
+      id: webhookEventId,
       type: "customer.subscription.updated",
       data: {
         object: {
