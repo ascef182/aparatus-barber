@@ -451,7 +451,19 @@
       "connectPending": "Onboarding iniciado, mas ainda não concluído no Stripe",
       "subscriptionSuccessBanner": "Assinatura confirmada! Seu plano já está ativo.",
       "subscriptionCanceledBanner": "Assinatura cancelada. Você pode tentar novamente quando quiser.",
-      "genericError": "Não foi possível completar a ação. Tente novamente."
+      "genericError": "Não foi possível completar a ação. Tente novamente.",
+      "cancelHint": "Cancele direto aqui no painel, sem ligar para ninguém.",
+      "cancelSubscription": "Cancelar assinatura",
+      "cancelDialogTitle": "Cancelar assinatura?",
+      "cancelDialogBody": "Você mantém acesso até {date}. Seus dados não são apagados.",
+      "cancelDialogBodyNoDate": "Você mantém acesso até o fim do período já pago. Seus dados não são apagados.",
+      "cancelConfirm": "Sim, cancelar",
+      "cancelBack": "Voltar",
+      "cancelScheduled": "Cancelamento agendado para {date}",
+      "cancelScheduledNoDate": "Cancelamento agendado para o fim do período",
+      "resumeSubscription": "Manter assinatura",
+      "cancelRequestedToast": "Cancelamento agendado. Você mantém o acesso até o fim do período.",
+      "resumedToast": "Assinatura mantida. Nada será cancelado."
     },
     "customers": {
       "title": "Clientes",

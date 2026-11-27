@@ -451,7 +451,19 @@
       "connectPending": "Onboarding started, but not finished on Stripe yet",
       "subscriptionSuccessBanner": "Subscription confirmed! Your plan is now active.",
       "subscriptionCanceledBanner": "Subscription canceled. You can try again anytime.",
-      "genericError": "Couldn't complete the action. Please try again."
+      "genericError": "Couldn't complete the action. Please try again.",
+      "cancelHint": "Cancel right here in the dashboard, no phone call needed.",
+      "cancelSubscription": "Cancel subscription",
+      "cancelDialogTitle": "Cancel subscription?",
+      "cancelDialogBody": "You keep access until {date}. Your data is not deleted.",
+      "cancelDialogBodyNoDate": "You keep access until the end of the period you already paid for. Your data is not deleted.",
+      "cancelConfirm": "Yes, cancel",
+      "cancelBack": "Go back",
+      "cancelScheduled": "Cancellation scheduled for {date}",
+      "cancelScheduledNoDate": "Cancellation scheduled for the end of the period",
+      "resumeSubscription": "Keep subscription",
+      "cancelRequestedToast": "Cancellation scheduled. You keep access until the end of the period.",
+      "resumedToast": "Subscription kept. Nothing will be cancelled."
     },
     "customers": {
       "title": "Customers",

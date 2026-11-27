@@ -548,6 +548,7 @@ model Organization {
   subscriptionCurrentPeriodEnd DateTime?          @db.Timestamptz
   trialEndsAt                  DateTime?          @db.Timestamptz
   gracePeriodEndsAt            DateTime?          @db.Timestamptz
+  cancelAtPeriodEnd            Boolean            @default(false) // espelhado do Stripe pelo webhook de billing
 
   // Diretório público cross-tenant (lib/services/directory-service.ts):
   // liga sozinho quando o setup básico termina (decisão de produto do

@@ -451,7 +451,19 @@
       "connectPending": "Onboarding gestartet, aber bei Stripe noch nicht abgeschlossen",
       "subscriptionSuccessBanner": "Abonnement bestätigt! Ihr Plan ist jetzt aktiv.",
       "subscriptionCanceledBanner": "Abonnement abgebrochen. Sie können es jederzeit erneut versuchen.",
-      "genericError": "Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+      "genericError": "Aktion konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut.",
+      "cancelHint": "Kündigen Sie direkt hier im Dashboard, ganz ohne Anruf.",
+      "cancelSubscription": "Abonnement kündigen",
+      "cancelDialogTitle": "Abonnement kündigen?",
+      "cancelDialogBody": "Sie behalten den Zugang bis {date}. Ihre Daten werden nicht gelöscht.",
+      "cancelDialogBodyNoDate": "Sie behalten den Zugang bis zum Ende des bereits bezahlten Zeitraums. Ihre Daten werden nicht gelöscht.",
+      "cancelConfirm": "Ja, kündigen",
+      "cancelBack": "Zurück",
+      "cancelScheduled": "Kündigung vorgemerkt zum {date}",
+      "cancelScheduledNoDate": "Kündigung zum Ende des Zeitraums vorgemerkt",
+      "resumeSubscription": "Abonnement behalten",
+      "cancelRequestedToast": "Kündigung vorgemerkt. Sie behalten den Zugang bis zum Ende des Zeitraums.",
+      "resumedToast": "Abonnement behalten. Es wird nichts gekündigt."
     },
     "customers": {
       "title": "Kunden",

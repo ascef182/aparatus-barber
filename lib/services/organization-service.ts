@@ -145,6 +145,7 @@ export type SubscriptionUpdate = {
   gracePeriodEndsAt: Date | null;
   stripeCustomerId?: string;
   trialEndsAt?: Date | null;
+  cancelAtPeriodEnd?: boolean;
 };
 
 /**
@@ -165,6 +166,7 @@ export async function updateSubscriptionFromStripe(organizationId: string, updat
       gracePeriodEndsAt: update.gracePeriodEndsAt,
       ...(update.stripeCustomerId ? { stripeCustomerId: update.stripeCustomerId } : {}),
       ...(update.trialEndsAt !== undefined ? { trialEndsAt: update.trialEndsAt } : {}),
+      ...(update.cancelAtPeriodEnd !== undefined ? { cancelAtPeriodEnd: update.cancelAtPeriodEnd } : {}),
       ...(update.status === "CANCELED" ? { status: "CHURNED" as const } : {}),
     },
   });
