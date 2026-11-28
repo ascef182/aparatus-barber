@@ -45,6 +45,7 @@ export function ServiceItem({
   locale,
   customerName,
   refundPolicyHours,
+  refundPolicyMode,
 }: {
   service: Service;
   eligibleStaff: Staff[];
@@ -53,6 +54,8 @@ export function ServiceItem({
   customerName: string | null;
   /** Janela grátis de cancelamento (regras do tenant), exibida antes de pagar. */
   refundPolicyHours: number;
+  /** Modo de pagamento online efetivo do serviço; null (ON_SITE) = não há sinal, sem texto de reembolso. */
+  refundPolicyMode: "DEPOSIT" | "FULL_PREPAYMENT" | "ON_SITE" | null;
 }) {
   const t = useTranslations("booking");
   const [open, setOpen] = useState(false);
@@ -569,7 +572,11 @@ export function ServiceItem({
               </div>
             </div>
 
-            <p className="px-5 text-xs text-muted-foreground">{t("refundPolicy", { hours: refundPolicyHours })}</p>
+            {refundPolicyMode && refundPolicyMode !== "ON_SITE" && (
+              <p className="px-5 text-xs text-muted-foreground">
+                {t(refundPolicyMode === "FULL_PREPAYMENT" ? "refundPolicyFull" : "refundPolicy", { hours: refundPolicyHours })}
+              </p>
+            )}
 
             <div className="px-5 pb-6">
               <Button

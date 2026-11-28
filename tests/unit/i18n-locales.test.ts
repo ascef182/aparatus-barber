@@ -53,6 +53,7 @@ describe("paridade dos arquivos de tradução", () => {
   test("regra de reembolso e selos de sinal existem nos três idiomas com os placeholders certos", () => {
     for (const locale of LOCALES) {
       expect(placeholders(flat[locale]["booking.refundPolicy"] ?? ""), locale).toEqual(["hours"]);
+      expect(placeholders(flat[locale]["booking.refundPolicyFull"] ?? ""), locale).toEqual(["hours"]);
       expect(flat[locale]["booking.depositRetained"], locale).toBeTruthy();
       expect(flat[locale]["booking.refundPending"], locale).toBeTruthy();
     }

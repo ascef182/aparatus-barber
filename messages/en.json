@@ -906,7 +906,8 @@
     "referencePhotoUploadError": "Your booking is confirmed, but we couldn't upload one or more photos. Try attaching them again later.",
     "refundPolicy": "Cancel up to {hours}h before and your deposit comes back to you. After that, the barbershop may keep the deposit for the reserved slot. If the barbershop cancels, you get your deposit back.",
     "depositRetained": "Deposit held: decide",
-    "refundPending": "Refund pending"
+    "refundPending": "Refund pending",
+    "refundPolicyFull": "Cancel up to {hours}h before and your payment comes back to you. After that, the barbershop may keep the payment for the reserved slot. If the barbershop cancels, you get your payment back."
   },
   "landing": {
     "nav": {

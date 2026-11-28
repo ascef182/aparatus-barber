@@ -10,6 +10,7 @@ import { listBookingsForCustomer } from "@/lib/services/booking-service";
 import { db } from "@/lib/db";
 import { getResolvedRules } from "@/lib/services/settings-service";
 import { describeRefundPolicy } from "@/lib/rules/policies/refund";
+import { requiresOnlinePayment, resolvePaymentMode } from "@/lib/rules/policies/payment-mode";
 import { MyBookings } from "./my-bookings";
 import { NewCustomerBookingSheet } from "./new-booking-sheet";
 
@@ -30,7 +31,7 @@ export default async function AccountBookingsPage() {
     });
     return Promise.all([
       listBookingsForCustomer(customer.id),
-      db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true }, orderBy: { sortOrder: "asc" } }),
+      db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, paymentMode: true }, orderBy: { sortOrder: "asc" } }),
       db.staff.findMany({ where: { isActive: true }, select: { id: true, displayName: true, services: { select: { serviceId: true } } } }),
       getResolvedRules(),
     ]);
@@ -44,7 +45,7 @@ export default async function AccountBookingsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <NewCustomerBookingSheet
           refundPolicyHours={describeRefundPolicy(rules).freeUntilHoursBefore}
-          services={services}
+          services={services.map(({ paymentMode, ...service }) => ({ ...service, refundPolicyMode: requiresOnlinePayment(paymentMode, rules.paymentMode) ? resolvePaymentMode(paymentMode, rules.paymentMode) : null }))}
           staff={staffList.map((member) => ({ id: member.id, displayName: member.displayName, serviceIds: member.services.map((link) => link.serviceId) }))}
         />
       </header>

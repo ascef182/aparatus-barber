@@ -17,7 +17,7 @@ import { createCustomerBooking } from "@/app/_actions/create-customer-booking";
 import { createBookingPaymentCheckout } from "@/app/_actions/create-booking-payment-checkout";
 import type { AvailableSlot } from "@/lib/scheduling/availability";
 
-type Service = { id: string; name: string; durationMinutes: number };
+type Service = { id: string; name: string; durationMinutes: number; refundPolicyMode: "DEPOSIT" | "FULL_PREPAYMENT" | "ON_SITE" | null };
 type Staff = { id: string; displayName: string; serviceIds: string[] };
 
 /** Reserva pelo cliente já logado na área de conta — identidade vem da
@@ -55,6 +55,7 @@ export function NewCustomerBookingSheet({ services, staff, refundPolicyHours }: 
   });
 
   const eligibleStaff = serviceId ? staff.filter((member) => member.serviceIds.includes(serviceId)) : [];
+  const refundMode = services.find((service) => service.id === serviceId)?.refundPolicyMode ?? null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -181,7 +182,11 @@ export function NewCustomerBookingSheet({ services, staff, refundPolicyHours }: 
             </>
           )}
 
-          <p className="px-5 text-xs text-muted-foreground">{tBooking("refundPolicy", { hours: refundPolicyHours })}</p>
+          {refundMode && refundMode !== "ON_SITE" && (
+            <p className="px-5 text-xs text-muted-foreground">
+              {tBooking(refundMode === "FULL_PREPAYMENT" ? "refundPolicyFull" : "refundPolicy", { hours: refundPolicyHours })}
+            </p>
+          )}
 
           <div className="px-5 pb-6">
             <Button className="w-full rounded-full" disabled={!slot || booking.isPending || checkout.isPending} onClick={handleConfirm}>

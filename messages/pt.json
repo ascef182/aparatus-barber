@@ -906,7 +906,8 @@
     "referencePhotoUploadError": "Sua reserva foi confirmada, mas não conseguimos enviar uma ou mais fotos. Tente anexar de novo mais tarde.",
     "refundPolicy": "Cancele até {hours}h antes e o sinal volta para você. Depois disso, a barbearia pode ficar com o sinal pela vaga reservada. Se a barbearia cancelar, você recebe o sinal de volta.",
     "depositRetained": "Sinal retido: decidir",
-    "refundPending": "Reembolso pendente"
+    "refundPending": "Reembolso pendente",
+    "refundPolicyFull": "Cancele até {hours}h antes e o pagamento volta para você. Depois disso, a barbearia pode ficar com o pagamento pela vaga reservada. Se a barbearia cancelar, você recebe o pagamento de volta."
   },
   "landing": {
     "nav": {

@@ -4,6 +4,10 @@ import * as Sentry from "@sentry/nextjs";
 import { getStripe } from "@/lib/stripe";
 import { sanitizeError } from "@/lib/error-sanitizer";
 import {
+  requiresOnlinePayment as requiresOnlinePaymentForMode,
+  resolvePaymentMode,
+} from "@/lib/rules/policies/payment-mode";
+import {
   calculateRefundInCents,
   isCancelledByStaff,
   refundableBalanceInCents,
@@ -123,9 +127,9 @@ export async function createBooking(input: CreateBookingInput) {
   }
 
   const isDashboardBooking = input.source === "DASHBOARD";
-  const paymentMode = service.paymentMode ?? rules.paymentMode;
+  const paymentMode = resolvePaymentMode(service.paymentMode, rules.paymentMode);
   const requiresOnlinePayment =
-    !isDashboardBooking && paymentMode !== "ON_SITE";
+    !isDashboardBooking && requiresOnlinePaymentForMode(service.paymentMode, rules.paymentMode);
   const customer = input.customerUser
     ? await findOrCreateCustomerForUser(input.customerUser)
     : await findOrCreateGuestCustomer(input.customer);

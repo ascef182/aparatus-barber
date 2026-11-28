@@ -906,7 +906,8 @@
     "referencePhotoUploadError": "Ihre Buchung ist bestätigt, aber ein oder mehrere Fotos konnten nicht hochgeladen werden. Versuchen Sie es später erneut.",
     "refundPolicy": "Storniere bis {hours} Std. vorher und deine Anzahlung kommt zu dir zurück. Danach darf der Barbershop die Anzahlung für den reservierten Termin behalten. Wenn der Barbershop storniert, erhältst du die Anzahlung zurück.",
     "depositRetained": "Anzahlung einbehalten: entscheiden",
-    "refundPending": "Erstattung ausstehend"
+    "refundPending": "Erstattung ausstehend",
+    "refundPolicyFull": "Storniere bis {hours} Std. vorher und deine Zahlung kommt zu dir zurück. Danach darf der Barbershop die Zahlung für den reservierten Termin behalten. Wenn der Barbershop storniert, erhältst du die Zahlung zurück."
   },
   "landing": {
     "nav": {

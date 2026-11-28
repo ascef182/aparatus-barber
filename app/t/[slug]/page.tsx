@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { getImpressum } from "@/lib/services/impressum-service";
 import { getResolvedRules } from "@/lib/services/settings-service";
 import { describeRefundPolicy } from "@/lib/rules/policies/refund";
+import { requiresOnlinePayment, resolvePaymentMode } from "@/lib/rules/policies/payment-mode";
 import { getTenantUrl } from "@/lib/tenant-host";
 import { isQuoteBasedCategory } from "@/lib/business-category";
 import { ServiceItem } from "./service-item";
@@ -94,7 +95,7 @@ const TenantHomePage = async ({
   }
 
   const [services, staff, hasGermanLocation, impressum, defaultLocation, rules] = await runWithTenant(organization.id, () => Promise.all([
-    db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, priceInCents: true, currency: true, imageUrl: true }, orderBy: { sortOrder: "asc" } }),
+    db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, priceInCents: true, currency: true, imageUrl: true, paymentMode: true }, orderBy: { sortOrder: "asc" } }),
     db.staff.findMany({ where: { isActive: true }, select: { id: true, displayName: true, services: { select: { serviceId: true } } } }),
     db.location.count({ where: { countryCode: "DE" } }).then((count) => count > 0),
     getImpressum(),
@@ -174,6 +175,7 @@ const TenantHomePage = async ({
                   locale={locale}
                   customerName={session?.user?.name ?? null}
                   refundPolicyHours={freeUntilHoursBefore}
+                  refundPolicyMode={requiresOnlinePayment(service.paymentMode, rules.paymentMode) ? resolvePaymentMode(service.paymentMode, rules.paymentMode) : null}
                 />
               ))}
             </div>
