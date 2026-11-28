@@ -32,6 +32,21 @@ export function isPlanLimitReached(plan: SubscriptionPlan | null, count: number,
   return limit !== null && count >= limit;
 }
 
+export const STAFF_LIMIT_REACHED_MESSAGE = "O limite de profissionais do seu plano foi atingido.";
+
+/**
+ * Trava de vaga: lança se `activeStaffCount` (só staff com isActive: true)
+ * já ocupa o limite do plano. Chamada no cadastro e em TODA transição
+ * isActive false -> true. Contar inativos no cadastro e ignorar a
+ * reativação deixava um trial desativar, contratar Solo e reativar.
+ * Error simples pelo mesmo motivo de assertPlanFitsCurrentUsage.
+ */
+export function assertStaffSlotAvailable(plan: SubscriptionPlan | null, activeStaffCount: number): void {
+  if (isPlanLimitReached(plan, activeStaffCount, "staff")) {
+    throw new Error(STAFF_LIMIT_REACHED_MESSAGE);
+  }
+}
+
 export const PLAN_DISPLAY_NAMES: Record<SubscriptionPlan, string> = {
   SOLO: "Solo",
   EQUIPE: "Equipe",

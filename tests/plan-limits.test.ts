@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { SubscriptionPlan } from "@/generated/prisma/client";
-import { PLAN_LIMITS, SELLABLE_PLANS, assertPlanFitsCurrentUsage, getPlanStaffLimit, isPlanLimitReached, isSellablePlan, planFromSlug } from "@/lib/billing/plan-limits";
+import { PLAN_LIMITS, SELLABLE_PLANS, assertPlanFitsCurrentUsage, assertStaffSlotAvailable, getPlanStaffLimit, isPlanLimitReached, isSellablePlan, planFromSlug } from "@/lib/billing/plan-limits";
 
 describe("plan limits", () => {
   test("enforces Starter and Growth limits", () => { expect(isPlanLimitReached("STARTER", 1, "locations")).toBe(true); expect(isPlanLimitReached("STARTER", 4, "staff")).toBe(false); expect(isPlanLimitReached("GROWTH", 20, "staff")).toBe(true); });
@@ -43,6 +43,21 @@ describe("assertPlanFitsCurrentUsage", () => {
   });
   test("plano ilimitado nunca lanca", () => {
     expect(() => assertPlanFitsCurrentUsage("PRO", 99)).not.toThrow();
+  });
+});
+
+describe("assertStaffSlotAvailable", () => {
+  test("lanca quando os ativos ja ocupam o limite do plano", () => {
+    expect(() => assertStaffSlotAvailable("SOLO", 1)).toThrow("O limite de profissionais do seu plano foi atingido.");
+    expect(() => assertStaffSlotAvailable("EQUIPE", 3)).toThrow();
+  });
+  test("nao lanca abaixo do limite, nem em plano ilimitado", () => {
+    expect(() => assertStaffSlotAvailable("EQUIPE", 2)).not.toThrow();
+    expect(() => assertStaffSlotAvailable("PRO", 999)).not.toThrow();
+  });
+  test("trial usa o teto Barbearia", () => {
+    expect(() => assertStaffSlotAvailable(null, 5)).not.toThrow();
+    expect(() => assertStaffSlotAvailable(null, 6)).toThrow();
   });
 });
 
