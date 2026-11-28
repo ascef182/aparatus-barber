@@ -39,6 +39,13 @@ describe("RBAC — matriz de permissões por papel", () => {
     expect(hasPermission("receptionist", { staff: ["manage"] })).toBe(false);
   });
 
+  test("booking:refund (liquidar sinal retido) é só de owner e manager", () => {
+    expect(hasPermission("owner", { booking: ["refund"] })).toBe(true);
+    expect(hasPermission("manager", { booking: ["refund"] })).toBe(true);
+    expect(hasPermission("receptionist", { booking: ["refund"] })).toBe(false);
+    expect(hasPermission("professional", { booking: ["refund"] })).toBe(false);
+  });
+
   test("papel desconhecido nega tudo", () => {
     expect(hasPermission("hacker", { booking: ["read"] })).toBe(false);
     expect(hasPermission("", { booking: ["read"] })).toBe(false);

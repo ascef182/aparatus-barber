@@ -17,11 +17,13 @@ const NOT_FOUND = "Reserva não encontrada.";
  * cliente: "refund" devolve o saldo, "keep" só registra a decisão.
  *
  * staffActionClient (não o Write): reembolsar um cliente não deve ficar
- * bloqueado por trial expirado. RBAC booking:cancel + assertOwnBookingAccess
- * (professional só na própria agenda). O valor NUNCA vem do input: o
+ * bloqueado por trial expirado. RBAC booking:refund, que só owner e manager
+ * têm (decisão sobre dinheiro do cliente; recepção e profissional ficam de
+ * fora). assertOwnBookingAccess fica como defesa em profundidade caso um
+ * dia "professional" ganhe a permissão. O valor NUNCA vem do input: o
  * service recalcula o saldo a partir do banco. Zod descarta campos extras.
  */
-export const settleLateCancelledDeposit = staffActionClient({ booking: ["cancel"] })
+export const settleLateCancelledDeposit = staffActionClient({ booking: ["refund"] })
   .inputSchema(
     z.object({ bookingId: z.uuid(), decision: z.enum(["refund", "keep"]) }),
   )

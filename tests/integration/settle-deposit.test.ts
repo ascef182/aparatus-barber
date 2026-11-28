@@ -51,6 +51,8 @@ const org = { id: randomUUID(), slug: `stl-${suffix}`, acct: `acct_stl_${suffix}
 const otherOrg = { id: randomUUID(), slug: `stl-other-${suffix}`, acct: `acct_stl_o_${suffix}` };
 const users = {
   owner: randomUUID(),
+  manager: randomUUID(),
+  reception: randomUUID(),
   proA: randomUUID(),
   proB: randomUUID(),
   customer: randomUUID(),
@@ -89,6 +91,8 @@ beforeAll(async () => {
   await prisma.member.createMany({
     data: [
       { id: randomUUID(), organizationId: org.id, userId: users.owner, role: "owner" },
+      { id: randomUUID(), organizationId: org.id, userId: users.manager, role: "manager" },
+      { id: randomUUID(), organizationId: org.id, userId: users.reception, role: "receptionist" },
       { id: proAMemberId, organizationId: org.id, userId: users.proA, role: "professional" },
       { id: proBMemberId, organizationId: org.id, userId: users.proB, role: "professional" },
       { id: randomUUID(), organizationId: otherOrg.id, userId: users.otherOwner, role: "owner" },
@@ -247,20 +251,40 @@ describe("action settleLateCancelledDeposit", () => {
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
   });
 
-  test("professional dono da reserva pode liquidar", async () => {
+  test("owner é permitido", async () => {
     const booking = await lateCancelledByCustomer();
-    mocks.sessionUserId = users.proA;
-    const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "keep" });
+    mocks.sessionUserId = users.owner;
+    const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "refund" });
     expect(result?.serverError).toBeUndefined();
+    expect(result?.data).toEqual({ refundedInCents: 3000 });
+    expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
   });
 
-  test("professional de outro profissional é recusado", async () => {
+  test("manager é permitido", async () => {
     const booking = await lateCancelledByCustomer();
-    mocks.sessionUserId = users.proB;
+    mocks.sessionUserId = users.manager;
     const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "refund" });
-    expect(result?.serverError).toBe("Reserva não encontrada.");
+    expect(result?.serverError).toBeUndefined();
+    expect(result?.data).toEqual({ refundedInCents: 3000 });
+    expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
+    const [requested] = await audits("REFUND_REQUESTED", booking.id);
+    expect(requested.actorId).toBe(users.manager);
+  });
+
+  test.each([
+    ["receptionist", () => users.reception],
+    ["professional dono da reserva", () => users.proA],
+    ["professional de outro profissional", () => users.proB],
+  ])("%s é recusado (refund e keep) e o Stripe não é chamado", async (_label, userOf) => {
+    const booking = await lateCancelledByCustomer();
+    mocks.sessionUserId = userOf();
+    for (const decision of ["refund", "keep"] as const) {
+      const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision });
+      expect(result?.serverError).toBe("Sem permissão para esta ação.");
+    }
     expect(mocks.refundsCreate).not.toHaveBeenCalled();
     expect(await audits("REFUND_REQUESTED", booking.id)).toHaveLength(0);
+    expect(await audits("DEPOSIT_RETAINED", booking.id)).toHaveLength(0);
   });
 
   test("reserva de outra org: Reserva não encontrada.", async () => {
