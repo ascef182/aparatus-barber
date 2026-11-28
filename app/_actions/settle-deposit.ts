@@ -1,0 +1,45 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { ActionError, staffActionClient } from "@/lib/safe-action";
+import { db } from "@/lib/db";
+import { assertOwnBookingAccess } from "@/lib/authz";
+import {
+  BookingRefundError,
+  settleLateCancelledDeposit as settleDeposit,
+} from "@/lib/services/booking-service";
+
+const NOT_FOUND = "Reserva não encontrada.";
+
+/**
+ * Dono/equipe decide o destino do sinal retido num cancelamento tardio do
+ * cliente: "refund" devolve o saldo, "keep" só registra a decisão.
+ *
+ * staffActionClient (não o Write): reembolsar um cliente não deve ficar
+ * bloqueado por trial expirado. RBAC booking:cancel + assertOwnBookingAccess
+ * (professional só na própria agenda). O valor NUNCA vem do input: o
+ * service recalcula o saldo a partir do banco. Zod descarta campos extras.
+ */
+export const settleLateCancelledDeposit = staffActionClient({ booking: ["cancel"] })
+  .inputSchema(
+    z.object({ bookingId: z.uuid(), decision: z.enum(["refund", "keep"]) }),
+  )
+  .action(async ({ parsedInput, ctx }) => {
+    // db escopado pelo tenant do host: reserva de outra org vira null.
+    const booking = await db.booking.findUnique({
+      where: { id: parsedInput.bookingId },
+      select: { id: true, staffId: true },
+    });
+    if (!booking) throw new ActionError(NOT_FOUND);
+    await assertOwnBookingAccess(booking, ctx.membership, NOT_FOUND, ActionError);
+    try {
+      const result = await settleDeposit(booking.id, parsedInput.decision, ctx.user.id);
+      revalidatePath("/dashboard");
+      revalidatePath("/dashboard/agenda");
+      return result;
+    } catch (error) {
+      if (error instanceof BookingRefundError) throw new ActionError(error.message);
+      throw error;
+    }
+  });
