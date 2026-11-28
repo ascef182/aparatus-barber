@@ -262,8 +262,9 @@ export async function cancelBooking(id: string, cancelledBy?: string) {
     cancelledByStaff: isCancelledByStaff(cancelledBy, customer?.userId),
     lateCancellation: check.lateCancellation,
   });
-  // Depois do update de status e antes das notificações. Nunca lança por
-  // falha do Stripe (ver requestRefund): o cancelamento já está efetivado.
+  // Depois do update de status e antes das notificações. requestRefund
+  // nunca lança (Stripe ou banco): o cancelamento já está efetivado e
+  // notificação, waitlist e BOOKING_CANCELLED precisam rodar.
   if (refundInCents > 0) {
     await requestRefund(booking.id, refundInCents, cancelledBy);
   }
@@ -352,9 +353,33 @@ async function requestRefund(
   amountInCents: number,
   actorId?: string,
 ): Promise<RefundOutcome> {
-  const organizationId = requireTenantId();
-  const log = logger({ organizationId, bookingId });
-  const booking = await db.booking.findUnique({ where: { id: bookingId } });
+  const ctx: RefundContext = {
+    organizationId: requireTenantId(),
+    bookingId,
+    amountInCents,
+    actorId,
+  };
+  // Nunca lança: qualquer erro fora da chamada ao Stripe (leitura da org,
+  // claim, banco) também vira REFUND_FAILED + Sentry, pra que o
+  // cancelamento siga com notificação, waitlist e BOOKING_CANCELLED.
+  try {
+    return await requestRefundUnguarded(ctx);
+  } catch (error) {
+    return reportRefundFailure(ctx, error, "internal_error");
+  }
+}
+
+type RefundContext = {
+  organizationId: string;
+  bookingId: string;
+  amountInCents: number;
+  actorId?: string;
+};
+
+async function requestRefundUnguarded(ctx: RefundContext): Promise<RefundOutcome> {
+  const { organizationId, amountInCents } = ctx;
+  const log = logger({ organizationId, bookingId: ctx.bookingId });
+  const booking = await db.booking.findUnique({ where: { id: ctx.bookingId } });
   if (!booking) return "skipped";
   const balance = refundableBalanceInCents(booking);
   if (
@@ -369,28 +394,15 @@ async function requestRefund(
 
   const organization = await getOrganizationById(organizationId);
   const stripeAccount = organization?.stripeConnectAccountId;
+  if (!stripeAccount) {
+    return reportRefundFailure(
+      ctx,
+      new Error("Organização sem conta Stripe Connect."),
+      "no_connect_account",
+    );
+  }
   const idempotencyKey = `refund-booking-${booking.id}-${amountInCents}`;
   const claimId = `refund-request:${idempotencyKey}`;
-  const fail = async (error: unknown, reason: string) => {
-    log.error({ err: sanitizeError(toError(error)), reason }, "booking.refund_failed");
-    Sentry.captureException(sanitizeError(toError(error)), {
-      tags: { area: "booking.refund", reason },
-      extra: { bookingId: booking.id, organizationId },
-    });
-    await logAuditEvent({
-      entity: "Booking",
-      action: "REFUND_FAILED",
-      entityId: booking.id,
-      actorId,
-      organizationId,
-      metadata: { amountInCents, reason },
-    });
-    return "failed" as const;
-  };
-  if (!stripeAccount) {
-    return fail(new Error("Organização sem conta Stripe Connect."), "no_connect_account");
-  }
-
   const claim = await claimStripeEvent({
     id: claimId,
     type: "refund.requested",
@@ -408,21 +420,76 @@ async function requestRefund(
       { stripeAccount, idempotencyKey },
     );
   } catch (error) {
-    await markStripeEventFailed(claimId, sanitizeError(toError(error))).catch(() => undefined);
+    await bestEffort(ctx, "mark_claim_failed", () =>
+      markStripeEventFailed(claimId, sanitizeError(toError(error))),
+    );
     const code = (error as { code?: string } | null)?.code;
-    return fail(error, code ? `stripe_${code}` : "stripe_error");
+    return reportRefundFailure(ctx, error, code ? `stripe_${code}` : "stripe_error");
   }
-  await markStripeEventProcessed(claimId);
+
+  // O dinheiro já saiu: daqui pra frente nada pode virar REFUND_FAILED nem
+  // lançar. Cada passo de bookkeeping é isolado. Se marcar o claim falhar,
+  // ele fica PROCESSING e é retomável após 5min com a MESMA chave do
+  // Stripe (replay, sem segundo reembolso dentro de 24h).
   log.info({ amountInCents, refundStatus: refund.status }, "booking.refund_requested");
-  await logAuditEvent({
-    entity: "Booking",
-    action: "REFUND_REQUESTED",
-    entityId: booking.id,
-    actorId,
-    organizationId,
-    metadata: { amountInCents, refundId: refund.id, refundStatus: refund.status },
-  });
+  await bestEffort(ctx, "audit_refund_requested", () =>
+    logAuditEvent({
+      entity: "Booking",
+      action: "REFUND_REQUESTED",
+      entityId: booking.id,
+      actorId: ctx.actorId,
+      organizationId,
+      metadata: { amountInCents, refundId: refund.id, refundStatus: refund.status },
+    }),
+  );
+  await bestEffort(ctx, "mark_claim_processed", () => markStripeEventProcessed(claimId));
   return "refunded";
+}
+
+function captureRefundError(ctx: RefundContext, error: unknown, reason: string) {
+  const sanitized = sanitizeError(toError(error));
+  logger({ organizationId: ctx.organizationId, bookingId: ctx.bookingId }).error(
+    { err: sanitized, reason },
+    "booking.refund_failed",
+  );
+  Sentry.captureException(sanitized, {
+    tags: { area: "booking.refund", reason },
+    extra: { bookingId: ctx.bookingId, organizationId: ctx.organizationId },
+  });
+}
+
+/** Loga + Sentry + audit REFUND_FAILED (o próprio audit é best-effort). */
+async function reportRefundFailure(
+  ctx: RefundContext,
+  error: unknown,
+  reason: string,
+): Promise<"failed"> {
+  captureRefundError(ctx, error, reason);
+  try {
+    await logAuditEvent({
+      entity: "Booking",
+      action: "REFUND_FAILED",
+      entityId: ctx.bookingId,
+      actorId: ctx.actorId,
+      organizationId: ctx.organizationId,
+      metadata: { amountInCents: ctx.amountInCents, reason },
+    });
+  } catch (auditError) {
+    logger({ organizationId: ctx.organizationId, bookingId: ctx.bookingId }).error(
+      { err: sanitizeError(toError(auditError)) },
+      "booking.refund_failed_audit_error",
+    );
+  }
+  return "failed";
+}
+
+/** Passo de bookkeeping que não pode derrubar o fluxo: falha vira log + Sentry. */
+async function bestEffort(ctx: RefundContext, step: string, fn: () => Promise<unknown>) {
+  try {
+    await fn();
+  } catch (error) {
+    captureRefundError(ctx, error, step);
+  }
 }
 
 function toError(error: unknown): Error {
@@ -431,7 +498,8 @@ function toError(error: unknown): Error {
 
 /**
  * Reembolsa `amountInCents` do pagamento online da reserva (tenant atual).
- * Nunca lança por falha do Stripe: registra REFUND_FAILED + Sentry e
+ * Nunca lança (nem por falha do Stripe, nem por erro de banco no passo de
+ * reembolso): registra REFUND_FAILED + Sentry e
  * devolve `{ refunded: false }`. Valor fora do saldo reembolsável, reserva
  * de outro tenant ou pedido duplicado também devolvem `{ refunded: false }`
  * sem chamar o Stripe.

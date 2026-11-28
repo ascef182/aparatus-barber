@@ -6,7 +6,32 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 const mocks = vi.hoisted(() => ({
   refundsCreate: vi.fn(),
   captureException: vi.fn(),
+  // Falhas não-Stripe injetáveis no passo de reembolso (default: delega ao real).
+  claimStripeEvent: vi.fn(),
+  markStripeEventProcessed: vi.fn(),
+  enqueueBookingNotification: vi.fn(),
 }));
+
+vi.mock("@/lib/services/stripe-event-service", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/services/stripe-event-service")>();
+  mocks.claimStripeEvent.mockImplementation(mod.claimStripeEvent);
+  mocks.markStripeEventProcessed.mockImplementation(mod.markStripeEventProcessed);
+  return {
+    ...mod,
+    claimStripeEvent: (...args: Parameters<typeof mod.claimStripeEvent>) => mocks.claimStripeEvent(...args),
+    markStripeEventProcessed: (...args: Parameters<typeof mod.markStripeEventProcessed>) =>
+      mocks.markStripeEventProcessed(...args),
+  };
+});
+vi.mock("@/lib/notifications", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/notifications")>();
+  mocks.enqueueBookingNotification.mockImplementation(mod.enqueueBookingNotification);
+  return {
+    ...mod,
+    enqueueBookingNotification: (...args: Parameters<typeof mod.enqueueBookingNotification>) =>
+      mocks.enqueueBookingNotification(...args),
+  };
+});
 
 // Nunca Stripe real: só refunds.create é substituído (espião).
 vi.mock("stripe", async (importOriginal) => {
@@ -110,6 +135,8 @@ beforeEach(() => {
     amount: params.amount,
   }));
 });
+// clearAllMocks preserva as implementações (delegação ao real); só os
+// mockXOnce de cada teste são consumidos/limpos.
 afterEach(() => vi.clearAllMocks());
 
 /** Booking pago online (sinal de 3000), começando `hoursAhead` horas a partir de agora. */
@@ -204,6 +231,36 @@ describe("cancelBooking -> reembolso automático", () => {
     expect(failed.actorId).toBe(staffUserId);
     expect(mocks.captureException).toHaveBeenCalledTimes(1);
     expect(await audits("REFUND_REQUESTED", booking.id)).toHaveLength(0);
+  });
+
+  test("claimStripeEvent lança (DB): cancelBooking resolve, CANCELLED, notificação e BOOKING_CANCELLED seguem", async () => {
+    mocks.claimStripeEvent.mockRejectedValueOnce(new Error("db connection lost"));
+    const booking = await paidBooking(48);
+    await expect(runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId))).resolves.toMatchObject({
+      status: "CANCELLED",
+    });
+    expect(mocks.refundsCreate).not.toHaveBeenCalled();
+    expect((await reload(booking.id)).status).toBe("CANCELLED");
+    expect(mocks.enqueueBookingNotification).toHaveBeenCalledWith({ bookingId: booking.id, type: "cancellation" });
+    expect(await audits("BOOKING_CANCELLED", booking.id)).toHaveLength(1);
+    expect(await audits("REFUND_FAILED", booking.id)).toHaveLength(1);
+    expect(mocks.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  test("markStripeEventProcessed lança após refund OK: cancelBooking resolve e efeitos colaterais seguem", async () => {
+    mocks.markStripeEventProcessed.mockRejectedValueOnce(new Error("db write failed"));
+    const booking = await paidBooking(48);
+    await expect(runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId))).resolves.toMatchObject({
+      status: "CANCELLED",
+    });
+    expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
+    expect((await reload(booking.id)).status).toBe("CANCELLED");
+    expect(mocks.enqueueBookingNotification).toHaveBeenCalledWith({ bookingId: booking.id, type: "cancellation" });
+    expect(await audits("BOOKING_CANCELLED", booking.id)).toHaveLength(1);
+    // O dinheiro saiu: a trilha registra REFUND_REQUESTED, não REFUND_FAILED.
+    expect(await audits("REFUND_REQUESTED", booking.id)).toHaveLength(1);
+    expect(await audits("REFUND_FAILED", booking.id)).toHaveLength(0);
+    expect(mocks.captureException).toHaveBeenCalledTimes(1);
   });
 
   test("reserva sem pagamento online não chama o Stripe", async () => {
