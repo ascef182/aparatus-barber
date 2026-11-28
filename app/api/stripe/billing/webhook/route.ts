@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { logger } from "@/lib/logger";
+import type { SubscriptionPlan } from "@/generated/prisma/client";
 import {
   claimStripeEvent,
   markStripeEventFailed,
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
                 ? "PAST_DUE"
                 : "CANCELED";
         await updateSubscriptionFromStripe(orgId, {
-          plan: subscription.metadata.plan as "STARTER" | "GROWTH" | "PRO",
+          plan: subscription.metadata.plan as SubscriptionPlan,
           stripeSubscriptionId: subscription.id,
           status,
           currentPeriodEnd: new Date(

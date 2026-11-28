@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Check, ShieldCheck } from "lucide-react";
 import { PLAN_LIMITS } from "@/lib/billing/plan-limits";
 import { GUARANTEE_DAYS, GUARANTEE_ENABLED } from "@/lib/marketing/offer";
@@ -8,18 +8,12 @@ import { Badge } from "@/app/_components/ui/badge";
 import { Reveal } from "./reveal";
 
 const PLANS = [
-  {
-    plan: "STARTER" as const,
-    nameKey: "starterName",
-    taglineKey: "starterTagline",
-  },
-  {
-    plan: "GROWTH" as const,
-    nameKey: "growthName",
-    taglineKey: "growthTagline",
-  },
-  { plan: "PRO" as const, nameKey: "proName", taglineKey: "proTagline" },
+  { plan: "SOLO" as const, nameKey: "soloName", taglineKey: "soloTagline" },
+  { plan: "EQUIPE" as const, nameKey: "equipeName", taglineKey: "equipeTagline" },
+  { plan: "BARBEARIA" as const, nameKey: "barbeariaName", taglineKey: "barbeariaTagline" },
 ];
+
+const POPULAR_PLAN = "EQUIPE";
 
 // Resultado, não funcionalidade: cada item responde "o que muda no meu dia".
 const PLAN_OUTCOME_KEYS = [
@@ -30,6 +24,8 @@ const PLAN_OUTCOME_KEYS = [
 
 export async function PricingSection() {
   const t = await getTranslations("pricing");
+  const locale = await getLocale();
+  const brl = new Intl.NumberFormat(locale, { style: "currency", currency: "BRL" });
 
   return (
     <section
@@ -79,7 +75,7 @@ export async function PricingSection() {
               <tr>
                 <th scope="col" className="w-1/4" />
                 {PLANS.map(({ plan, nameKey, taglineKey }) => {
-                  const isPopular = plan === "GROWTH";
+                  const isPopular = plan === POPULAR_PLAN;
                   return (
                     <th
                       key={plan}
@@ -117,10 +113,8 @@ export async function PricingSection() {
                   {t("priceRowLabel")}
                 </th>
                 {PLANS.map(({ plan }) => {
-                  const isPopular = plan === "GROWTH";
-                  const price = (PLAN_LIMITS[plan].priceInCents / 100).toFixed(
-                    0,
-                  );
+                  const isPopular = plan === POPULAR_PLAN;
+                  const price = brl.format(PLAN_LIMITS[plan].priceInCents / 100);
                   return (
                     <td
                       key={plan}
@@ -130,7 +124,7 @@ export async function PricingSection() {
                       )}
                     >
                       <span className="text-foreground text-2xl font-bold">
-                        R${price}
+                        {price}
                       </span>
                       <span className="text-muted-foreground text-xs">
                         {t("perMonth")}
@@ -145,37 +139,11 @@ export async function PricingSection() {
                   scope="row"
                   className="text-muted-foreground border-border border-t px-4 py-3 text-left font-medium"
                 >
-                  {t("locationsRowLabel")}
-                </th>
-                {PLANS.map(({ plan }) => {
-                  const limits = PLAN_LIMITS[plan];
-                  const isPopular = plan === "GROWTH";
-                  return (
-                    <td
-                      key={plan}
-                      className={cn(
-                        "text-foreground border-border border-t px-4 py-3 text-center",
-                        isPopular && "bg-secondary/40",
-                      )}
-                    >
-                      {limits.locations === null
-                        ? t("unlimitedLocations")
-                        : t("locations", { count: limits.locations })}
-                    </td>
-                  );
-                })}
-              </tr>
-
-              <tr>
-                <th
-                  scope="row"
-                  className="text-muted-foreground border-border border-t px-4 py-3 text-left font-medium"
-                >
                   {t("staffRowLabel")}
                 </th>
                 {PLANS.map(({ plan }) => {
                   const limits = PLAN_LIMITS[plan];
-                  const isPopular = plan === "GROWTH";
+                  const isPopular = plan === POPULAR_PLAN;
                   return (
                     <td
                       key={plan}
@@ -184,9 +152,7 @@ export async function PricingSection() {
                         isPopular && "bg-secondary/40",
                       )}
                     >
-                      {limits.staff === null
-                        ? t("unlimitedStaff")
-                        : t("staff", { count: limits.staff })}
+                      {t("staff", { count: limits.staff ?? 0 })}
                     </td>
                   );
                 })}
@@ -201,7 +167,7 @@ export async function PricingSection() {
                     {t(key)}
                   </th>
                   {PLANS.map(({ plan }) => {
-                    const isPopular = plan === "GROWTH";
+                    const isPopular = plan === POPULAR_PLAN;
                     return (
                       <td
                         key={plan}
@@ -225,7 +191,7 @@ export async function PricingSection() {
                   {t("cta")}
                 </th>
                 {PLANS.map(({ plan }) => {
-                  const isPopular = plan === "GROWTH";
+                  const isPopular = plan === POPULAR_PLAN;
                   return (
                     <td
                       key={plan}
@@ -243,7 +209,10 @@ export async function PricingSection() {
           </table>
         </Reveal>
 
-        <p className="text-muted-foreground mt-8 text-center text-sm">
+        <p className="text-foreground mt-8 text-center text-sm font-medium">
+          {t("flatPriceNote")}
+        </p>
+        <p className="text-muted-foreground mt-2 text-center text-sm">
           {t("trialNote")}
         </p>
       </div>

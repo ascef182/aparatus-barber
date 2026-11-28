@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { SubscriptionPlan } from "@/generated/prisma/client";
-import { PLAN_LIMITS, assertPlanFitsCurrentUsage, getPlanStaffLimit, isPlanLimitReached } from "@/lib/billing/plan-limits";
+import { PLAN_LIMITS, SELLABLE_PLANS, assertPlanFitsCurrentUsage, getPlanStaffLimit, isPlanLimitReached, isSellablePlan, planFromSlug } from "@/lib/billing/plan-limits";
 
 describe("plan limits", () => {
   test("enforces Starter and Growth limits", () => { expect(isPlanLimitReached("STARTER", 1, "locations")).toBe(true); expect(isPlanLimitReached("STARTER", 4, "staff")).toBe(false); expect(isPlanLimitReached("GROWTH", 20, "staff")).toBe(true); });
@@ -43,5 +43,24 @@ describe("assertPlanFitsCurrentUsage", () => {
   });
   test("plano ilimitado nunca lanca", () => {
     expect(() => assertPlanFitsCurrentUsage("PRO", 99)).not.toThrow();
+  });
+});
+
+describe("planos oferecidos", () => {
+  test("so Solo, Equipe e Barbearia, nessa ordem; legados ficam de fora", () => {
+    expect([...SELLABLE_PLANS]).toEqual(["SOLO", "EQUIPE", "BARBEARIA"]);
+    expect(isSellablePlan("STARTER")).toBe(false);
+    expect(isSellablePlan("GROWTH")).toBe(false);
+    expect(isSellablePlan("PRO")).toBe(false);
+    expect(isSellablePlan(null)).toBe(false);
+  });
+
+  test("planFromSlug aceita so os slugs novos (qualquer caixa) e ignora o resto", () => {
+    expect(planFromSlug("solo")).toBe("SOLO");
+    expect(planFromSlug("Equipe")).toBe("EQUIPE");
+    expect(planFromSlug("BARBEARIA")).toBe("BARBEARIA");
+    expect(planFromSlug("starter")).toBeUndefined();
+    expect(planFromSlug("pro")).toBeUndefined();
+    expect(planFromSlug(undefined)).toBeUndefined();
   });
 });

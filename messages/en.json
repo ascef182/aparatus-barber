@@ -11,19 +11,9 @@
   "pricing": {
     "title": "A flat fee, not a cut of every client",
     "subtitle": "0% commission on clients you bring yourself. Cancel anytime.",
-    "starterName": "Starter",
-    "starterTagline": "For a single location",
-    "growthName": "Growth",
-    "growthTagline": "For up to 3 locations",
-    "proName": "Pro",
-    "proTagline": "No limit on locations or staff",
     "perMonth": "/mo",
-    "locations": "{count, plural, one {# location} other {# locations}}",
-    "unlimitedLocations": "Unlimited locations",
     "staff": "{count, plural, one {# staff member} other {# staff members}}",
-    "unlimitedStaff": "Unlimited staff",
     "priceRowLabel": "Monthly fee",
-    "locationsRowLabel": "Locations",
     "staffRowLabel": "Team",
     "includedInAllPlans": "Included",
     "cta": "Start free trial",
@@ -49,7 +39,14 @@
     "gaSubtitle": "7 days free, no credit card. Set it up yourself, on your own time.",
     "featureBookingPage": "Your own 24/7 booking page",
     "featureDeposit": "No-show deposit charged at booking",
-    "featureNoCommission": "0% commission on your clients"
+    "featureNoCommission": "0% commission on your clients",
+    "soloName": "Solo",
+    "soloTagline": "For working on your own",
+    "equipeName": "Equipe",
+    "equipeTagline": "For a small team",
+    "barbeariaName": "Barbearia",
+    "barbeariaTagline": "For the full barbershop",
+    "flatPriceNote": "Flat price per barbershop, with no charge for extra chairs within the plan."
   },
   "cookieConsent": {
     "message": "We use essential cookies to run this site (sessions, tenant routing, theme). No marketing or tracking cookies.",
@@ -462,9 +459,6 @@
       "currentPlan": "Current plan",
       "trialLabel": "Trial",
       "regularizeUntil": "Settle up by {date}",
-      "limitsStarter": "1 location · 5 staff members",
-      "limitsGrowth": "3 locations · 20 staff members",
-      "limitsPro": "No limits",
       "noPlan": "No active plan",
       "saasSubscription": "SaaS subscription",
       "manageSubscription": "Manage subscription",
@@ -490,7 +484,8 @@
       "cancelScheduledNoDate": "Cancellation scheduled for the end of the period",
       "resumeSubscription": "Keep subscription",
       "cancelRequestedToast": "Cancellation scheduled. You keep access until the end of the period.",
-      "resumedToast": "Subscription kept. Nothing will be cancelled."
+      "resumedToast": "Subscription kept. Nothing will be cancelled.",
+      "limits": "1 location · {staff, plural, one {# staff member} other {# staff members}}"
     },
     "customers": {
       "title": "Customers",

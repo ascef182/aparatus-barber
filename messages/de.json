@@ -11,19 +11,9 @@
   "pricing": {
     "title": "Feste Monatsgebühr statt Anteil an jedem Kunden",
     "subtitle": "0 % Provision auf Kunden, die Sie selbst mitbringen. Jederzeit kündbar.",
-    "starterName": "Starter",
-    "starterTagline": "Für einen Standort",
-    "growthName": "Growth",
-    "growthTagline": "Für bis zu 3 Standorte",
-    "proName": "Pro",
-    "proTagline": "Ohne Limit bei Standorten und Team",
     "perMonth": "/Monat",
-    "locations": "{count, plural, one {# Standort} other {# Standorte}}",
-    "unlimitedLocations": "Unbegrenzte Standorte",
     "staff": "{count, plural, one {# Mitarbeiter} other {# Mitarbeiter}}",
-    "unlimitedStaff": "Unbegrenzte Mitarbeiter",
     "priceRowLabel": "Monatspreis",
-    "locationsRowLabel": "Standorte",
     "staffRowLabel": "Team",
     "includedInAllPlans": "Enthalten",
     "cta": "Kostenlos testen",
@@ -49,7 +39,14 @@
     "gaSubtitle": "7 Tage kostenlos, keine Kreditkarte. Sie richten alles selbst ein, wann Sie wollen.",
     "featureBookingPage": "Eigene Buchungsseite rund um die Uhr",
     "featureDeposit": "Anzahlung gegen Nichterscheinen bei der Buchung",
-    "featureNoCommission": "0 % Provision auf Ihre Kunden"
+    "featureNoCommission": "0 % Provision auf Ihre Kunden",
+    "soloName": "Solo",
+    "soloTagline": "Für alle, die allein arbeiten",
+    "equipeName": "Equipe",
+    "equipeTagline": "Für ein kleines Team",
+    "barbeariaName": "Barbearia",
+    "barbeariaTagline": "Für den ganzen Barbershop",
+    "flatPriceNote": "Fester Preis pro Barbershop, ohne Aufpreis für zusätzliche Stühle innerhalb des Plans."
   },
   "cookieConsent": {
     "message": "Wir verwenden nur essenzielle Cookies für den Betrieb dieser Seite (Sitzung, Tenant-Routing, Theme). Keine Marketing- oder Tracking-Cookies.",
@@ -462,9 +459,6 @@
       "currentPlan": "Aktueller Plan",
       "trialLabel": "Testphase",
       "regularizeUntil": "Zahlung bis {date} ausgleichen",
-      "limitsStarter": "1 Standort · 5 Mitarbeiter",
-      "limitsGrowth": "3 Standorte · 20 Mitarbeiter",
-      "limitsPro": "Ohne Limits",
       "noPlan": "Kein aktiver Plan",
       "saasSubscription": "SaaS-Abonnement",
       "manageSubscription": "Abonnement verwalten",
@@ -490,7 +484,8 @@
       "cancelScheduledNoDate": "Kündigung zum Ende des Zeitraums vorgemerkt",
       "resumeSubscription": "Abonnement behalten",
       "cancelRequestedToast": "Kündigung vorgemerkt. Sie behalten den Zugang bis zum Ende des Zeitraums.",
-      "resumedToast": "Abonnement behalten. Es wird nichts gekündigt."
+      "resumedToast": "Abonnement behalten. Es wird nichts gekündigt.",
+      "limits": "1 Standort · {staff, plural, one {# Mitarbeiter} other {# Mitarbeiter}}"
     },
     "customers": {
       "title": "Kunden",

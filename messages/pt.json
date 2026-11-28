@@ -11,19 +11,9 @@
   "pricing": {
     "title": "Mensalidade fixa, não uma fatia de cada cliente",
     "subtitle": "0% de comissão sobre quem você mesmo trouxe. Cancele quando quiser.",
-    "starterName": "Starter",
-    "starterTagline": "Para uma unidade",
-    "growthName": "Growth",
-    "growthTagline": "Para até 3 unidades",
-    "proName": "Pro",
-    "proTagline": "Sem limite de unidade nem de equipe",
     "perMonth": "/mês",
-    "locations": "{count, plural, one {# filial} other {# filiais}}",
-    "unlimitedLocations": "Filiais ilimitadas",
     "staff": "{count, plural, one {# profissional} other {# profissionais}}",
-    "unlimitedStaff": "Profissionais ilimitados",
     "priceRowLabel": "Mensalidade",
-    "locationsRowLabel": "Unidades",
     "staffRowLabel": "Equipe",
     "includedInAllPlans": "Incluído",
     "cta": "Começar teste grátis",
@@ -49,7 +39,14 @@
     "gaSubtitle": "7 dias grátis, sem cartão de crédito. Você configura sozinho, no seu tempo.",
     "featureBookingPage": "Página de agendamento própria 24/7",
     "featureDeposit": "Sinal anti-falta cobrado na reserva",
-    "featureNoCommission": "0% de comissão sobre os seus clientes"
+    "featureNoCommission": "0% de comissão sobre os seus clientes",
+    "soloName": "Solo",
+    "soloTagline": "Para quem atende sozinho",
+    "equipeName": "Equipe",
+    "equipeTagline": "Para uma equipe pequena",
+    "barbeariaName": "Barbearia",
+    "barbeariaTagline": "Para a barbearia completa",
+    "flatPriceNote": "Preço fixo por barbearia, sem cobrança por cadeira extra dentro do plano."
   },
   "cookieConsent": {
     "message": "Usamos apenas cookies essenciais para o funcionamento do site (sessão, roteamento de tenant, tema). Sem cookies de marketing ou rastreamento.",
@@ -462,9 +459,6 @@
       "currentPlan": "Plano atual",
       "trialLabel": "Trial",
       "regularizeUntil": "Regularize até {date}",
-      "limitsStarter": "1 local · 5 profissionais",
-      "limitsGrowth": "3 locais · 20 profissionais",
-      "limitsPro": "Sem limites",
       "noPlan": "Sem plano ativo",
       "saasSubscription": "Assinatura SaaS",
       "manageSubscription": "Gerenciar assinatura",
@@ -490,7 +484,8 @@
       "cancelScheduledNoDate": "Cancelamento agendado para o fim do período",
       "resumeSubscription": "Manter assinatura",
       "cancelRequestedToast": "Cancelamento agendado. Você mantém o acesso até o fim do período.",
-      "resumedToast": "Assinatura mantida. Nada será cancelado."
+      "resumedToast": "Assinatura mantida. Nada será cancelado.",
+      "limits": "1 local · {staff, plural, one {# profissional} other {# profissionais}}"
     },
     "customers": {
       "title": "Clientes",

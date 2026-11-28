@@ -1,5 +1,6 @@
 "use client";
 
+import type { SellablePlan } from "@/lib/billing/plan-limits";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
@@ -59,7 +60,7 @@ export function OnboardingWizardForm({
   referralCode,
 }: {
   sessionId?: string;
-  intendedPlan?: "STARTER" | "GROWTH" | "PRO";
+  intendedPlan?: SellablePlan;
   referralCode?: string;
 }) {
   const t = useTranslations("onboarding");

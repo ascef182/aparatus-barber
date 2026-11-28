@@ -11,13 +11,13 @@ import {
   recordDeviceFingerprint,
 } from "@/lib/services/fingerprint-service";
 import { db } from "@/lib/db";
-import { assertPlanFitsCurrentUsage } from "@/lib/billing/plan-limits";
+import { SELLABLE_PLANS, assertPlanFitsCurrentUsage } from "@/lib/billing/plan-limits";
 import { z } from "zod";
 
 export const createSubscriptionCheckout = staffActionClient({ billing: ["manage"] })
   .inputSchema(
     z.object({
-      plan: z.enum(["SOLO", "EQUIPE", "BARBEARIA", "STARTER", "GROWTH", "PRO"]),
+      plan: z.enum(SELLABLE_PLANS),
       // Device fingerprint (FingerprintJS open source, best-effort) — só
       // sinaliza reuso de dispositivo entre organizations, nunca bloqueia o
       // checkout (ver CHECKOUT_DEVICE_REUSE_DETECTED abaixo).

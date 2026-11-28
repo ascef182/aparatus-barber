@@ -102,6 +102,13 @@ describe("createSubscriptionCheckout", () => {
     expect(mocks.sessionsCreate).not.toHaveBeenCalled();
   });
 
+  test.each(["STARTER", "GROWTH", "PRO"])("plano legado %s nao pode mais ser contratado e nao chama o Stripe", async (plan) => {
+    const result = await createSubscriptionCheckout({ plan } as never);
+    expect(result?.validationErrors).toBeDefined();
+    expect(result?.data).toBeUndefined();
+    expect(mocks.sessionsCreate).not.toHaveBeenCalled();
+  });
+
   test("EQUIPE com 3 ativos cria a sessao com o price de EQUIPE e organizationId do contexto", async () => {
     const result = await createSubscriptionCheckout({ plan: "EQUIPE" });
     expect(result?.data?.url).toBe("https://checkout.stripe.test/s");

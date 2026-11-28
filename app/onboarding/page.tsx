@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { retrieveClaimableCheckoutSession } from "@/lib/services/subscription-claim-service";
 import { listOrganizationsForUser } from "@/lib/services/member-service";
 import { getTenantUrl } from "@/lib/tenant-host";
+import { planFromSlug } from "@/lib/billing/plan-limits";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/_components/ui/card";
 import { Button } from "@/app/_components/ui/button";
 import { ClaimAccountForm } from "./claim-account-form";
@@ -41,8 +42,6 @@ function InvalidSession({
   );
 }
 
-const PLAN_SLUGS = ["starter", "growth", "pro"] as const;
-const PLAN_BY_SLUG = { starter: "STARTER", growth: "GROWTH", pro: "PRO" } as const;
 // Mesmo charset de generateReferralCode (lib/services/referral-service.ts) —
 // sanitiza antes de reinjetar em qualquer URL de redirect desta cadeia.
 const REFERRAL_CODE_PATTERN = /^[A-Z0-9]{1,20}$/i;
@@ -53,7 +52,8 @@ export default async function OnboardingPage({
   searchParams: Promise<{ session_id?: string; plan?: string; ref?: string }>;
 }) {
   const { session_id: sessionId, plan: rawPlan, ref: rawRef } = await searchParams;
-  const planSlug = PLAN_SLUGS.find((slug) => slug === rawPlan?.toLowerCase());
+  const intendedPlan = planFromSlug(rawPlan);
+  const planSlug = intendedPlan?.toLowerCase();
   const referralCode = rawRef && REFERRAL_CODE_PATTERN.test(rawRef) ? rawRef : undefined;
 
   // Sem session_id: cadastro grátis (funil /sign-up, sem Checkout Stripe).
@@ -82,7 +82,7 @@ export default async function OnboardingPage({
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <OnboardingWizardForm
-          intendedPlan={planSlug ? PLAN_BY_SLUG[planSlug] : undefined}
+          intendedPlan={intendedPlan}
           referralCode={referralCode}
         />
       </main>

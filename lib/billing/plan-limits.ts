@@ -12,6 +12,14 @@ export const PLAN_LIMITS: Record<SubscriptionPlan, PlanLimits> = {
   PRO: { locations: null, staff: null, priceInCents: 24900 },
 };
 
+/**
+ * Planos oferecidos a novas assinaturas, na ordem de exibição. STARTER,
+ * GROWTH e PRO continuam no enum do banco (um valor de enum não sai barato),
+ * mas nenhuma UI os oferece nem nenhuma action os aceita para contratação.
+ */
+export const SELLABLE_PLANS = ["SOLO", "EQUIPE", "BARBEARIA"] as const;
+export type SellablePlan = (typeof SELLABLE_PLANS)[number];
+
 // Trial must not limit the evaluation, so it uses the highest current plan.
 const TRIAL_PLAN: SubscriptionPlan = "BARBEARIA";
 
@@ -24,7 +32,7 @@ export function isPlanLimitReached(plan: SubscriptionPlan | null, count: number,
   return limit !== null && count >= limit;
 }
 
-const PLAN_DISPLAY_NAMES: Record<SubscriptionPlan, string> = {
+export const PLAN_DISPLAY_NAMES: Record<SubscriptionPlan, string> = {
   SOLO: "Solo",
   EQUIPE: "Equipe",
   BARBEARIA: "Barbearia",
@@ -32,6 +40,16 @@ const PLAN_DISPLAY_NAMES: Record<SubscriptionPlan, string> = {
   GROWTH: "Growth",
   PRO: "Pro",
 };
+
+export function isSellablePlan(plan: string | null | undefined): plan is SellablePlan {
+  return (SELLABLE_PLANS as readonly string[]).includes(plan ?? "");
+}
+
+/** Slug minúsculo usado em ?plan= (landing -> sign-up -> onboarding). */
+export function planFromSlug(slug: string | null | undefined): SellablePlan | undefined {
+  const upper = slug?.toUpperCase();
+  return isSellablePlan(upper) ? upper : undefined;
+}
 
 /**
  * Trava de downgrade: impede contratar um plano que nao comporta os

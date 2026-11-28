@@ -11,9 +11,6 @@ export const SaaSPlans = {
   SOLO: { priceId: process.env.STRIPE_PRICE_SOLO_MONTHLY, locations: 1, staff: 1 },
   EQUIPE: { priceId: process.env.STRIPE_PRICE_EQUIPE_MONTHLY, locations: 1, staff: 3 },
   BARBEARIA: { priceId: process.env.STRIPE_PRICE_BARBEARIA_MONTHLY, locations: 1, staff: 6 },
-  STARTER: { priceId: process.env.STRIPE_PRICE_STARTER_MONTHLY, locations: 1, staff: 5 },
-  GROWTH: { priceId: process.env.STRIPE_PRICE_GROWTH_MONTHLY, locations: 3, staff: 20 },
-  PRO: { priceId: process.env.STRIPE_PRICE_PRO_MONTHLY, locations: null, staff: null },
 } as const;
 
 /**

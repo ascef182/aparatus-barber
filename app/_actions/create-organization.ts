@@ -1,4 +1,5 @@
 "use server";
+import { SELLABLE_PLANS } from "@/lib/billing/plan-limits";
 import { APIError } from "better-auth";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -76,7 +77,7 @@ const inputSchema = z.object({
   // landing) — sem Checkout Stripe nenhum ainda, só para a Organization já
   // nascer com o plano "pretendido" e a tela de billing lembrar a escolha
   // quando o teste de 7 dias acabar (ver isFreeTrialExpired).
-  intendedPlan: z.enum(["STARTER", "GROWTH", "PRO"]).optional(),
+  intendedPlan: z.enum(SELLABLE_PLANS).optional(),
   dpaAccepted: z.literal(
     true,
     "É necessário aceitar o Acordo de Processamento de Dados (DPA).",
