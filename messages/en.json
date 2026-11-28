@@ -173,7 +173,13 @@
         "confirm": "Confirm booking",
         "created": "Booking confirmed!",
         "createError": "Could not confirm your booking."
-      }
+      },
+      "reschedule": "Reschedule",
+      "rescheduleOutsideWindow": "Too late to reschedule from your account. Please contact the business.",
+      "rescheduleLimitReached": "You have reached the limit of {max} reschedules for this booking.",
+      "rescheduled": "Booking rescheduled to {date}.",
+      "rescheduleError": "Could not reschedule the booking.",
+      "depositStillValid": "Your deposit still applies to the new time."
     },
     "overview": {
       "title": "Dashboard",
@@ -395,7 +401,19 @@
       "keepDialogBody": "The barbershop will keep the deposit for the reserved slot. The decision is recorded.",
       "cancel": "Back",
       "depositRefunded": "Deposit refunded.",
-      "depositKept": "Decision recorded: the barbershop kept the deposit."
+      "depositKept": "Decision recorded: the barbershop kept the deposit.",
+      "reschedule": "Reschedule",
+      "rescheduleDepositNote": "The customer's deposit still applies to the new time.",
+      "rescheduleError": "Could not reschedule the booking.",
+      "rescheduled": "Booking rescheduled.",
+      "cancelBooking": "Cancel booking",
+      "cancelBookingTitle": "Cancel this booking?",
+      "cancelBookingBody": "{customer}'s booking will be cancelled and the time slot becomes free again.",
+      "cancelBookingRefund": "The customer will get the deposit back in full.",
+      "cancelReasonLabel": "Reason (optional)",
+      "cancelReasonCount": "{count}/{max}",
+      "cancelBookingBack": "Back",
+      "cancelBookingDone": "Booking cancelled."
     },
     "overview": {
       "businessPulse": "Business pulse",
@@ -1273,5 +1291,15 @@
     "invalidCode": "Invalid code. Please try again.",
     "useBackupCode": "Use a backup code instead",
     "backToCode": "Use authenticator code instead"
+  },
+  "reschedule": {
+    "title": "Reschedule booking",
+    "description": "Pick a new date and time. The service and the professional stay the same.",
+    "loadingSlots": "Loading slots…",
+    "noSlots": "No slots available for this date.",
+    "slotsError": "Could not load slots. Try again.",
+    "slotsLabel": "Available times",
+    "confirm": "Confirm new time",
+    "confirming": "Rescheduling…"
   }
 }

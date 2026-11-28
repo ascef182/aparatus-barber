@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { CalendarClock } from "lucide-react";
+import { MAX_RESCHEDULES } from "@/lib/rules/policies/reschedule";
 import { cancelMyBooking } from "@/app/_actions/cancel-my-booking";
+import { rescheduleMyBooking } from "@/app/_actions/reschedule-booking";
+import { getMyRescheduleAvailability } from "@/app/_actions/get-reschedule-availability";
+import { RescheduleSheet } from "@/app/_components/reschedule-sheet";
+import type { RescheduleUiState } from "@/lib/booking/reschedule-ui";
 
 type Item = {
   id: string;
@@ -14,6 +20,10 @@ type Item = {
   staff: string;
   priceInCents: number;
   currency: string;
+  /** Calculado no servidor (checkReschedule); a action revalida de qualquer jeito. */
+  reschedule: RescheduleUiState;
+  /** Há sinal/pagamento online: o valor segue valendo no novo horário. */
+  paid: boolean;
 };
 
 const CANCELLABLE_STATUSES = ["PENDING_PAYMENT", "PENDING", "CONFIRMED"];
@@ -40,6 +50,55 @@ function CancelButton({ bookingId }: { bookingId: string }) {
   );
 }
 
+function RescheduleControl({ booking, locale, timezone }: { booking: Item; locale: string; timezone: string }) {
+  const t = useTranslations("account.bookings");
+  const router = useRouter();
+  if (booking.reschedule.kind === "hidden") return null;
+
+  if (booking.reschedule.kind === "disabled") {
+    const reasonId = `reschedule-reason-${booking.id}`;
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <button
+          type="button"
+          aria-disabled="true"
+          aria-describedby={reasonId}
+          className="cursor-not-allowed rounded px-2 py-1 text-xs font-medium text-muted-foreground opacity-60"
+        >
+          {t("reschedule")}
+        </button>
+        <p id={reasonId} className="max-w-56 text-right text-xs text-muted-foreground">
+          {t(booking.reschedule.reason === "limit_reached" ? "rescheduleLimitReached" : "rescheduleOutsideWindow", { max: MAX_RESCHEDULES })}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <RescheduleSheet
+      triggerLabel={t("reschedule")}
+      triggerClassName="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
+      note={booking.paid ? t("depositStillValid") : undefined}
+      loadSlots={async (dateISO) => {
+        const result = await getMyRescheduleAvailability({ bookingId: booking.id, dateISO });
+        return result?.data ? { slots: result.data } : { error: result?.serverError ?? "" };
+      }}
+      onConfirm={async (newStartAt) => {
+        const result = await rescheduleMyBooking({ bookingId: booking.id, newStartAt });
+        if (result?.data) return { ok: true };
+        return { ok: false, error: result?.serverError ?? t("rescheduleError") };
+      }}
+      onDone={(newStartAt) => {
+        const when = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(newStartAt));
+        toast.success(t("rescheduled", { date: when }));
+        router.refresh();
+      }}
+    >
+      <CalendarClock className="size-3" aria-hidden="true" />
+    </RescheduleSheet>
+  );
+}
+
 export function MyBookings({ bookings, locale, timezone }: { bookings: Item[]; locale: string; timezone: string }) {
   const t = useTranslations("account.bookings");
   if (!bookings.length) {
@@ -56,9 +115,10 @@ export function MyBookings({ bookings, locale, timezone }: { bookings: Item[]; l
               <p className="font-medium">{booking.service}</p>
               <p className="text-sm text-muted-foreground">{date} · {booking.staff}</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <span className="text-sm font-medium">{price}</span>
               <span className="rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">{booking.status}</span>
+              <RescheduleControl booking={booking} locale={locale} timezone={timezone} />
               {CANCELLABLE_STATUSES.includes(booking.status) && <CancelButton bookingId={booking.id} />}
             </div>
           </article>

@@ -173,7 +173,13 @@
         "confirm": "Confirmar reserva",
         "created": "Reserva confirmada!",
         "createError": "Não foi possível confirmar sua reserva."
-      }
+      },
+      "reschedule": "Remarcar",
+      "rescheduleOutsideWindow": "Fora do prazo para remarcar pela conta. Fale com o estabelecimento.",
+      "rescheduleLimitReached": "Você atingiu o limite de {max} remarcações para esta reserva.",
+      "rescheduled": "Reserva remarcada para {date}.",
+      "rescheduleError": "Não foi possível remarcar a reserva.",
+      "depositStillValid": "O sinal continua valendo para o novo horário."
     },
     "overview": {
       "title": "Visão geral",
@@ -395,7 +401,19 @@
       "keepDialogBody": "A barbearia ficará com o sinal pela vaga reservada. A decisão fica registrada.",
       "cancel": "Voltar",
       "depositRefunded": "Sinal devolvido.",
-      "depositKept": "Decisão registrada: a barbearia ficou com o sinal."
+      "depositKept": "Decisão registrada: a barbearia ficou com o sinal.",
+      "reschedule": "Remarcar",
+      "rescheduleDepositNote": "O sinal do cliente continua valendo para o novo horário.",
+      "rescheduleError": "Não foi possível remarcar a reserva.",
+      "rescheduled": "Reserva remarcada.",
+      "cancelBooking": "Cancelar reserva",
+      "cancelBookingTitle": "Cancelar esta reserva?",
+      "cancelBookingBody": "A reserva de {customer} será cancelada e o horário volta a ficar livre.",
+      "cancelBookingRefund": "O cliente receberá o sinal de volta integralmente.",
+      "cancelReasonLabel": "Motivo (opcional)",
+      "cancelReasonCount": "{count}/{max}",
+      "cancelBookingBack": "Voltar",
+      "cancelBookingDone": "Reserva cancelada."
     },
     "overview": {
       "businessPulse": "Pulso do negócio",
@@ -1273,5 +1291,15 @@
     "invalidCode": "Código inválido. Tente novamente.",
     "useBackupCode": "Usar um código de backup",
     "backToCode": "Usar o código do autenticador"
+  },
+  "reschedule": {
+    "title": "Remarcar reserva",
+    "description": "Escolha uma nova data e horário. O serviço e o profissional continuam os mesmos.",
+    "loadingSlots": "Carregando horários…",
+    "noSlots": "Nenhum horário disponível para esta data.",
+    "slotsError": "Não foi possível carregar os horários. Tente novamente.",
+    "slotsLabel": "Horários disponíveis",
+    "confirm": "Confirmar novo horário",
+    "confirming": "Remarcando…"
   }
 }

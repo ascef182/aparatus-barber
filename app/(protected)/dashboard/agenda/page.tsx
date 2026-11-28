@@ -35,7 +35,7 @@ export default async function AgendaPage() {
       nowISO={now.toISOString()}
       role={membership.role}
       currency={organization.currency}
-      bookings={bookings.map((booking) => ({ id: booking.id, startAt: booking.startAt.toISOString(), endAt: booking.endAt.toISOString(), customer: booking.customer.name, service: booking.service.name, staffId: booking.staffId, staff: booking.staff.displayName, status: booking.status, paymentReceivedInCents: booking.paymentReceivedInCents, priceInCents: booking.priceInCents, discountInCents: booking.discountInCents, referencePhotoUrls: booking.attachments.map((attachment) => attachment.url), depositNotice: notices.get(booking.id) ?? null }))}
+      bookings={bookings.map((booking) => ({ id: booking.id, startAt: booking.startAt.toISOString(), endAt: booking.endAt.toISOString(), customer: booking.customer.name, service: booking.service.name, staffId: booking.staffId, staff: booking.staff.displayName, status: booking.status, paymentReceivedInCents: booking.paymentReceivedInCents, priceInCents: booking.priceInCents, discountInCents: booking.discountInCents, referencePhotoUrls: booking.attachments.map((attachment) => attachment.url), depositNotice: notices.get(booking.id) ?? null, hasOnlinePayment: booking.paymentStatus === "PAID" && booking.onlinePaymentAmountInCents > 0 }))}
       services={services}
       staff={staffList.map((member) => ({ id: member.id, displayName: member.displayName, color: member.color, serviceIds: member.services.map((link) => link.serviceId) }))}
     />

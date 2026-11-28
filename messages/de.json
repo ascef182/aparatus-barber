@@ -173,7 +173,13 @@
         "confirm": "Buchung bestätigen",
         "created": "Buchung bestätigt!",
         "createError": "Buchung konnte nicht bestätigt werden."
-      }
+      },
+      "reschedule": "Verschieben",
+      "rescheduleOutsideWindow": "Zu spät, um über das Konto zu verschieben. Bitte wenden Sie sich an den Betrieb.",
+      "rescheduleLimitReached": "Sie haben das Limit von {max} Verschiebungen für diese Buchung erreicht.",
+      "rescheduled": "Buchung auf {date} verschoben.",
+      "rescheduleError": "Die Buchung konnte nicht verschoben werden.",
+      "depositStillValid": "Ihre Anzahlung gilt auch für den neuen Termin."
     },
     "overview": {
       "title": "Übersicht",
@@ -395,7 +401,19 @@
       "keepDialogBody": "Der Barbershop behält die Anzahlung für den reservierten Termin. Die Entscheidung wird protokolliert.",
       "cancel": "Zurück",
       "depositRefunded": "Anzahlung erstattet.",
-      "depositKept": "Entscheidung protokolliert: Der Barbershop hat die Anzahlung behalten."
+      "depositKept": "Entscheidung protokolliert: Der Barbershop hat die Anzahlung behalten.",
+      "reschedule": "Verschieben",
+      "rescheduleDepositNote": "Die Anzahlung des Kunden gilt auch für den neuen Termin.",
+      "rescheduleError": "Die Buchung konnte nicht verschoben werden.",
+      "rescheduled": "Buchung verschoben.",
+      "cancelBooking": "Buchung stornieren",
+      "cancelBookingTitle": "Diese Buchung stornieren?",
+      "cancelBookingBody": "Die Buchung von {customer} wird storniert und der Termin wird wieder frei.",
+      "cancelBookingRefund": "Der Kunde erhält die Anzahlung vollständig zurück.",
+      "cancelReasonLabel": "Grund (optional)",
+      "cancelReasonCount": "{count}/{max}",
+      "cancelBookingBack": "Zurück",
+      "cancelBookingDone": "Buchung storniert."
     },
     "overview": {
       "businessPulse": "Geschäftsüberblick",
@@ -1273,5 +1291,15 @@
     "invalidCode": "Ungültiger Code. Bitte versuchen Sie es erneut.",
     "useBackupCode": "Stattdessen einen Backup-Code verwenden",
     "backToCode": "Stattdessen den Authenticator-Code verwenden"
+  },
+  "reschedule": {
+    "title": "Buchung verschieben",
+    "description": "Wählen Sie ein neues Datum und eine neue Uhrzeit. Leistung und Fachkraft bleiben gleich.",
+    "loadingSlots": "Zeiten werden geladen…",
+    "noSlots": "Für dieses Datum sind keine Zeiten verfügbar.",
+    "slotsError": "Die Zeiten konnten nicht geladen werden. Bitte erneut versuchen.",
+    "slotsLabel": "Verfügbare Zeiten",
+    "confirm": "Neuen Termin bestätigen",
+    "confirming": "Wird verschoben…"
   }
 }

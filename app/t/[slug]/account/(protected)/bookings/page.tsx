@@ -11,6 +11,8 @@ import { db } from "@/lib/db";
 import { getResolvedRules } from "@/lib/services/settings-service";
 import { describeRefundPolicy } from "@/lib/rules/policies/refund";
 import { requiresOnlinePayment, resolvePaymentMode } from "@/lib/rules/policies/payment-mode";
+import { checkReschedule } from "@/lib/rules/policies/reschedule";
+import { toRescheduleUiState } from "@/lib/booking/reschedule-ui";
 import { MyBookings } from "./my-bookings";
 import { NewCustomerBookingSheet } from "./new-booking-sheet";
 
@@ -38,6 +40,9 @@ export default async function AccountBookingsPage() {
   });
 
   const t = await getTranslations("account.bookings");
+  // Momento do render no servidor, só para decidir se o botão aparece/habilita;
+  // a action de remarcar revalida com o relógio dela.
+  const now = new Date();
 
   return (
     <section>
@@ -58,6 +63,8 @@ export default async function AccountBookingsPage() {
           staff: booking.staff.displayName,
           priceInCents: booking.priceInCents,
           currency: booking.currency,
+          reschedule: toRescheduleUiState(checkReschedule(booking, rules, now, "customer")),
+          paid: booking.paymentStatus === "PAID" && booking.onlinePaymentAmountInCents > 0,
         }))}
         locale={organization.defaultLocale}
         timezone={organization.timezone}
