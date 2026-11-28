@@ -364,6 +364,8 @@ model Booking {
   cancelledBy                String? // userId
   cancellationReason         String?
   expiresAt                  DateTime?     @db.Timestamptz // hold p/ PENDING_PAYMENT
+  rescheduleCount            Int           @default(0)
+  originalStartAt            DateTime?     @db.Timestamptz // startAt antes da 1a remarcação
   notes                      String?
   createdAt                  DateTime      @default(now())
   updatedAt                  DateTime      @default(now()) @updatedAt

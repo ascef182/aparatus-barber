@@ -1,0 +1,1 @@
+ALTER TABLE "booking" ADD COLUMN "rescheduleCount" INTEGER NOT NULL DEFAULT 0, ADD COLUMN "originalStartAt" TIMESTAMPTZ;

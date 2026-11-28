@@ -23,6 +23,10 @@ export type AvailabilityQuery = {
   dateISO: string; // "YYYY-MM-DD" no tz do tenant
   staffId?: string; // omitido = qualquer profissional que executa o serviço
   now?: Date; // injetável para testes
+  /** Remarcação: ignora esta reserva ao checar conflitos, para ela poder ir
+   * a um horário que sobrepõe o próprio horário antigo. A busca usa o `db`
+   * do tenant, então um id de outro tenant não casa com nada. */
+  excludeBookingId?: string;
 };
 
 /**
@@ -92,6 +96,9 @@ export async function getAvailableSlots(
       where: {
         staffId: { in: staffIds },
         status: { in: ["PENDING_PAYMENT", "PENDING", "CONFIRMED"] },
+        ...(query.excludeBookingId
+          ? { id: { not: query.excludeBookingId } }
+          : {}),
         startAt: { lt: dayEnd },
         endAt: { gt: dayStart },
         // holds de pagamento expirados não bloqueiam
