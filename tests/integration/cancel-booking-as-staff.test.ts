@@ -51,7 +51,10 @@ vi.mock("stripe", async (importOriginal) => {
 
 import { prisma } from "@/lib/prisma";
 import { db } from "@/lib/db";
-import { runWithPlatformScope } from "@/lib/tenant-context";
+import { runWithPlatformScope, runWithTenant } from "@/lib/tenant-context";
+import { saveRules } from "@/lib/services/settings-service";
+import { defaultRules } from "@/lib/rules/schemas";
+import { cancelBookingForCustomer } from "@/lib/services/booking-service";
 import { cancelBookingAsStaff } from "@/app/_actions/cancel-booking-as-staff";
 import { settleLateCancelledDeposit } from "@/app/_actions/settle-deposit";
 
@@ -153,6 +156,11 @@ beforeAll(async () => {
     ],
   });
   base = await seedOrgBase(org.id);
+  // Taxa NÃO zero (50%) para que as asserções sobre a taxa possam falhar.
+  const rules = defaultRules();
+  await runWithTenant(org.id, () =>
+    saveRules({ ...rules, cancellation: { ...rules.cancellation, feeType: "PERCENT", feeValue: 50 } }, "test"),
+  );
   await runWithPlatformScope(async () => {
     staffAId = (
       await db.staff.create({
@@ -197,6 +205,7 @@ afterAll(async () => {
   const orgIds = [org.id, otherOrg.id];
   const owner = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
+    await owner.tenantSettings.deleteMany({ where: { organizationId: { in: orgIds } } });
     await owner.auditLog.deleteMany({ where: { organizationId: { in: orgIds } } });
     await owner.stripeEvent.deleteMany({ where: { id: { startsWith: "refund-request:" } } });
   } finally {
@@ -246,6 +255,8 @@ describe("action cancelBookingAsStaff", () => {
     expect(after.status).toBe("CANCELLED");
     expect(after.cancelledBy).toBe(userOf());
     expect(after.cancellationReason).toBe("Barbeiro doente");
+    // Barbearia cancelou: o cliente não deve taxa, mesmo com regra de 50%.
+    expect(after.cancellationFeeInCents).toBe(0);
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
     expect(mocks.refundsCreate).toHaveBeenCalledWith(
       { payment_intent: booking.stripePaymentIntentId, amount: 3000 },
@@ -254,6 +265,12 @@ describe("action cancelBookingAsStaff", () => {
     const [cancelled] = await audits("BOOKING_CANCELLED", booking.id);
     expect(cancelled.organizationId).toBe(org.id);
     expect(cancelled.actorId).toBe(userOf());
+  });
+
+  test("controle: cliente cancelando na janela tardia ainda registra a taxa da regra", async () => {
+    const booking = await paidBooking();
+    await runWithTenant(org.id, () => cancelBookingForCustomer(booking.id, customerId, users.customer));
+    expect((await reload(booking.id)).cancellationFeeInCents).toBe(3000);
   });
 
   test("professional cancela a própria reserva", async () => {

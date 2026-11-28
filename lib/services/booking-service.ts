@@ -241,9 +241,15 @@ export async function cancelBooking(
   const check = checkCancellation(existing, rules, now);
   if (!check.allowed) {
     throw new Error(
-      "Reserva já iniciada — não pode ser cancelada pelo cliente.",
+      "Reserva já iniciada, não pode ser cancelada.",
     );
   }
+  // Cancelado pela barbearia: o cliente não deve taxa (e recebe 100% de volta).
+  const customer = await db.customer.findUnique({
+    where: { id: existing.customerId },
+    select: { userId: true },
+  });
+  const cancelledByStaff = isCancelledByStaff(cancelledBy, customer?.userId);
   // updateMany guardado por status: dois cancelamentos concorrentes, só um
   // vence (count=1) e segue para reembolso/notificação.
   const { count } = await db.booking.updateMany({
@@ -253,18 +259,14 @@ export async function cancelBooking(
       cancelledAt: now,
       cancelledBy,
       cancellationReason,
-      cancellationFeeInCents: check.feeInCents,
+      cancellationFeeInCents: cancelledByStaff ? 0 : check.feeInCents,
     },
   });
   const booking = await db.booking.findUniqueOrThrow({ where: { id } });
   if (!count) return booking;
 
-  const customer = await db.customer.findUnique({
-    where: { id: booking.customerId },
-    select: { userId: true },
-  });
   const refundInCents = calculateRefundInCents(booking, {
-    cancelledByStaff: isCancelledByStaff(cancelledBy, customer?.userId),
+    cancelledByStaff,
     lateCancellation: check.lateCancellation,
   });
   // Depois do update de status e antes das notificações. requestRefund
@@ -288,7 +290,7 @@ export async function cancelBooking(
     bookingId: booking.id,
   }).info(
     {
-      feeInCents: check.feeInCents,
+      feeInCents: cancelledByStaff ? 0 : check.feeInCents,
       lateCancellation: check.lateCancellation,
       refundInCents,
     },
