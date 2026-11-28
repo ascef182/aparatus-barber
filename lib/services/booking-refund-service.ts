@@ -8,7 +8,7 @@ import {
   markStripeEventProcessed,
 } from "@/lib/services/stripe-event-service";
 import { db } from "@/lib/db";
-import { requireTenantId } from "@/lib/tenant-context";
+import { requireTenantId, runWithPlatformScope, runWithTenant } from "@/lib/tenant-context";
 import { getOrganizationById } from "@/lib/services/organization-service";
 import { getResolvedRules } from "@/lib/services/settings-service";
 import { logger } from "@/lib/logger";
@@ -299,4 +299,51 @@ export async function settleLateCancelledDeposit(
         "Não foi possível reembolsar agora. Tente novamente em instantes.",
       );
   }
+}
+
+/**
+ * Webhook Connect: checkout.session.completed de uma reserva que já estava
+ * CANCELADA (o cliente cancelou o hold com o Checkout aberto). O dinheiro
+ * foi capturado: registra o pagamento na reserva (PaymentIntent, PAID,
+ * valor recebido) e pede o reembolso do saldo. updateMany guardado por
+ * sessão + CANCELLED + sem PaymentIntent: retry do webhook não reembolsa de
+ * novo. Se o reembolso falhar, a agenda mostra o saldo para o dono.
+ */
+export async function refundCheckoutCompletedAfterCancel(input: {
+  bookingId: string;
+  sessionId: string;
+  paymentIntentId: string | null;
+}): Promise<RefundOutcome | null> {
+  const { paymentIntentId } = input;
+  if (!paymentIntentId) return null;
+  const booking = await runWithPlatformScope(async () => {
+    const { count } = await db.booking.updateMany({
+      where: {
+        id: input.bookingId,
+        stripeCheckoutSessionId: input.sessionId,
+        status: "CANCELLED",
+        stripePaymentIntentId: null,
+      },
+      data: { paymentStatus: "PAID", paidAt: new Date(), stripePaymentIntentId: paymentIntentId },
+    });
+    if (!count) return null;
+    const row = await db.booking.findUniqueOrThrow({ where: { id: input.bookingId } });
+    return db.booking.update({
+      where: { id: row.id },
+      data: { paymentReceivedInCents: row.onlinePaymentAmountInCents },
+    });
+  });
+  if (!booking) return null;
+  const { organizationId } = booking;
+  logger({ organizationId, bookingId: booking.id }).warn({}, "booking.paid_after_cancel");
+  await logAuditEvent({
+    entity: "Booking",
+    action: "PAYMENT_CAPTURED",
+    entityId: booking.id,
+    organizationId,
+    metadata: { afterCancellation: true },
+  });
+  const balance = refundableBalanceInCents(booking);
+  if (balance <= 0) return null;
+  return runWithTenant(organizationId, () => requestRefund(booking.id, balance));
 }

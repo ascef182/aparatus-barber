@@ -1,4 +1,7 @@
 import { addMinutes } from "date-fns";
+import * as Sentry from "@sentry/nextjs";
+import { getStripe } from "@/lib/stripe";
+import { sanitizeError } from "@/lib/error-sanitizer";
 import type { BookingStatus } from "@/generated/prisma/client";
 import {
   requiresOnlinePayment as requiresOnlinePaymentForMode,
@@ -31,6 +34,7 @@ import {
   isSlotConflictError,
   revalidateBookingCaches,
   SLOT_TAKEN_MESSAGE,
+  toError,
 } from "@/lib/services/booking-errors";
 import { requestRefund } from "@/lib/services/booking-refund-service";
 
@@ -255,6 +259,12 @@ export async function cancelBooking(
   });
   const booking = await db.booking.findUniqueOrThrow({ where: { id } });
   if (!count) return booking;
+  // Hold com Checkout aberto: expira a sessão para o cliente não pagar uma
+  // reserva já cancelada. Se o pagamento completar mesmo assim, o webhook
+  // reembolsa (refundCheckoutCompletedAfterCancel).
+  if (existing.status === "PENDING_PAYMENT" && existing.stripeCheckoutSessionId) {
+    await expireCheckoutSessionBestEffort(existing.organizationId, existing.id, existing.stripeCheckoutSessionId);
+  }
 
   const refundInCents = calculateRefundInCents(booking, {
     cancelledByStaff,
@@ -294,6 +304,23 @@ export async function cancelBooking(
     actorId: cancelledBy,
   });
   return booking;
+}
+
+/** Nunca lança: falha vira log + Sentry, o cancelamento já está efetivado. */
+async function expireCheckoutSessionBestEffort(organizationId: string, bookingId: string, sessionId: string) {
+  try {
+    const organization = await getOrganizationById(organizationId);
+    const stripeAccount = organization?.stripeConnectAccountId;
+    if (!stripeAccount) return;
+    await getStripe().checkout.sessions.expire(sessionId, {}, { stripeAccount });
+  } catch (error) {
+    const sanitized = sanitizeError(toError(error));
+    logger({ organizationId, bookingId }).warn({ err: sanitized }, "booking.checkout_expire_failed");
+    Sentry.captureException(sanitized, {
+      tags: { area: "booking.cancel", step: "expire_checkout" },
+      extra: { bookingId, organizationId },
+    });
+  }
 }
 
 /** Único ponto sancionado para um cliente cancelar sua própria reserva — a
