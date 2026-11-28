@@ -407,6 +407,7 @@
       "cancelBookingTitle": "Cancelar esta reserva?",
       "cancelBookingBody": "A reserva de {customer} será cancelada e o horário volta a ficar livre.",
       "cancelBookingRefund": "O cliente receberá o sinal de volta integralmente.",
+      "cancelBookingRefundFull": "O cliente receberá o pagamento de volta integralmente.",
       "cancelReasonLabel": "Motivo (opcional)",
       "cancelReasonCount": "{count}/{max}",
       "cancelBookingBack": "Voltar",

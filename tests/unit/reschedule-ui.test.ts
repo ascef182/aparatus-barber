@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { defaultRules as getDefaultRules } from "@/lib/rules/schemas";
 import { checkReschedule } from "@/lib/rules/policies/reschedule";
-import { isStaffActionable, toRescheduleUiState } from "@/lib/booking/reschedule-ui";
+import { isStaffActionable, staffCancelRefundNoteKey, toRescheduleUiState } from "@/lib/booking/reschedule-ui";
 
 const rules = getDefaultRules();
 const HOUR = 3_600_000;
@@ -44,5 +44,14 @@ describe("isStaffActionable", () => {
     expect(isStaffActionable({ status: "PENDING_PAYMENT", startAt }, hoursBefore(1))).toBe(false);
     expect(isStaffActionable({ status: "CANCELLED", startAt }, hoursBefore(1))).toBe(false);
     expect(isStaffActionable({ status: "COMPLETED", startAt }, hoursBefore(1))).toBe(false);
+  });
+});
+
+describe("staffCancelRefundNoteKey", () => {
+  test("pré-pagamento integral fala em pagamento, não em sinal", () => {
+    expect(staffCancelRefundNoteKey("FULL_PREPAYMENT")).toBe("cancelBookingRefundFull");
+  });
+  test("sinal (e qualquer outro modo) mantém o texto do sinal", () => {
+    expect(staffCancelRefundNoteKey("DEPOSIT")).toBe("cancelBookingRefund");
   });
 });

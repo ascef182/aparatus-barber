@@ -42,5 +42,6 @@ export const getAgendaBookings = staffActionClient({ booking: ["read_own"] })
       referencePhotoUrls: booking.attachments.map((attachment) => attachment.url),
       depositNotice: notices.get(booking.id) ?? null,
       hasOnlinePayment: booking.paymentStatus === "PAID" && booking.onlinePaymentAmountInCents > 0,
+      paymentMode: booking.paymentMode,
     }));
   });

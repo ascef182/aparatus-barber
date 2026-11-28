@@ -407,6 +407,7 @@
       "cancelBookingTitle": "Cancel this booking?",
       "cancelBookingBody": "{customer}'s booking will be cancelled and the time slot becomes free again.",
       "cancelBookingRefund": "The customer will get the deposit back in full.",
+      "cancelBookingRefundFull": "The customer will get the full payment back.",
       "cancelReasonLabel": "Reason (optional)",
       "cancelReasonCount": "{count}/{max}",
       "cancelBookingBack": "Back",

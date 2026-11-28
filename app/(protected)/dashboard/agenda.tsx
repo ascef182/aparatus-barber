@@ -26,7 +26,7 @@ import {
 import { NewBookingSheet } from "./agenda/new-booking-sheet";
 import { BookingChangeActions } from "./agenda/booking-change-actions";
 
-type Item = { id: string; startAt: string; customer: string; service: string; staff: string; status: string; priceInCents: number; discountInCents: number; paymentReceivedInCents: number; referencePhotoUrls: string[]; depositNotice: "refund_pending" | "retained_decision" | null; hasOnlinePayment: boolean };
+type Item = { id: string; startAt: string; customer: string; service: string; staff: string; status: string; priceInCents: number; discountInCents: number; paymentReceivedInCents: number; referencePhotoUrls: string[]; depositNotice: "refund_pending" | "retained_decision" | null; hasOnlinePayment: boolean; paymentMode: string };
 function localDay(value: Date | string, timezone: string) { return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(value)); }
 
 function BookingActions({ booking, role }: { booking: Item; role: string }) {

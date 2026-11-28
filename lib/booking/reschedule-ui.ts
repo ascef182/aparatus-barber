@@ -31,3 +31,11 @@ export function isStaffActionable(
 ): boolean {
   return STAFF_ACTIONABLE.has(booking.status as BookingStatus) && now < booking.startAt;
 }
+
+/** Chave i18n da nota de reembolso no diálogo de cancelamento do staff:
+ * "pagamento" no pré-pagamento integral, "sinal" nos demais. */
+export function staffCancelRefundNoteKey(
+  paymentMode: string,
+): "cancelBookingRefund" | "cancelBookingRefundFull" {
+  return paymentMode === "FULL_PREPAYMENT" ? "cancelBookingRefundFull" : "cancelBookingRefund";
+}

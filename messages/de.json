@@ -407,6 +407,7 @@
       "cancelBookingTitle": "Diese Buchung stornieren?",
       "cancelBookingBody": "Die Buchung von {customer} wird storniert und der Termin wird wieder frei.",
       "cancelBookingRefund": "Der Kunde erhält die Anzahlung vollständig zurück.",
+      "cancelBookingRefundFull": "Der Kunde erhält die gesamte Zahlung zurück.",
       "cancelReasonLabel": "Grund (optional)",
       "cancelReasonCount": "{count}/{max}",
       "cancelBookingBack": "Zurück",

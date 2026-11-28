@@ -24,7 +24,7 @@ import {
   AlertDialogTrigger,
 } from "@/app/_components/ui/alert-dialog";
 import { hasPermission } from "@/lib/auth/permissions";
-import { isStaffActionable } from "@/lib/booking/reschedule-ui";
+import { isStaffActionable, staffCancelRefundNoteKey } from "@/lib/booking/reschedule-ui";
 
 /** Mesmo teto do Zod de cancelBookingAsStaff. */
 export const CANCEL_REASON_MAX = 500;
@@ -37,6 +37,7 @@ type BookingForChange = {
   status: string;
   customer: string;
   hasOnlinePayment: boolean;
+  paymentMode: string;
 };
 
 /**
@@ -100,7 +101,7 @@ export function BookingChangeActions({ booking, role, nowISO }: { booking: Booki
               <AlertDialogTitle>{t("cancelBookingTitle")}</AlertDialogTitle>
               <AlertDialogDescription>
                 {t("cancelBookingBody", { customer: booking.customer })}
-                {booking.hasOnlinePayment && <> {t("cancelBookingRefund")}</>}
+                {booking.hasOnlinePayment && <> {t(staffCancelRefundNoteKey(booking.paymentMode))}</>}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="grid gap-1.5">
