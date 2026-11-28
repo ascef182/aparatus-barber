@@ -8,8 +8,31 @@ import { redisConnection as connection } from "@/lib/redis-connection";
 
 export type BookingNotificationJob = {
   bookingId: string;
-  type: "confirmation" | "cancellation" | "reminder" | "expired";
+  type: "confirmation" | "cancellation" | "reminder" | "expired" | "rescheduled";
+  /**
+   * Horário (ISO) que o job anuncia. Se a reserva mudou de horário depois do
+   * enfileiramento (remarcação), o worker descarta o job: um lembrete antigo
+   * que não pôde ser removido da fila vira no-op em vez de avisar o horário errado.
+   */
+  startAt?: string;
+  /**
+   * rescheduleCount da reserva no enfileiramento. Entra no jobId e na chave
+   * de idempotência do Resend: sem isso o lembrete e o aviso de cada
+   * remarcação teriam o mesmo jobId e o BullMQ ignoraria o add (dedupe).
+   */
+  revision?: number;
 };
+
+type BookingNotificationRef = Pick<BookingNotificationJob, "bookingId" | "type" | "revision">;
+
+/** Entidade lógica do e-mail: a reserva, ou a reserva numa revisão de horário. */
+export function bookingNotificationEntityId(job: Pick<BookingNotificationJob, "bookingId" | "revision">): string {
+  return job.revision === undefined ? job.bookingId : `${job.bookingId}-r${job.revision}`;
+}
+
+export function bookingNotificationJobId(job: BookingNotificationRef): string {
+  return `${job.type}-${bookingNotificationEntityId(job)}`;
+}
 
 // Sem listener de 'error', um evento 'error' emitido pela conexão Redis
 // subjacente (ex.: blip de rede num Redis gerenciado) derruba o processo
@@ -27,7 +50,33 @@ bookingNotifications.on("error", logQueueError("booking-notifications"));
 
 export async function enqueueBookingNotification(job: BookingNotificationJob, delay = 0) {
   // BullMQ rejeita jobId com ":" (separador interno de chave no Redis).
-  await bookingNotifications.add(job.type, job, { jobId: `${job.type}-${job.bookingId}`, delay, attempts: 5, backoff: { type: "exponential", delay: 1000 }, removeOnComplete: 500, removeOnFail: 1000 });
+  await bookingNotifications.add(job.type, job, { jobId: bookingNotificationJobId(job), delay, attempts: 5, backoff: { type: "exponential", delay: 1000 }, removeOnComplete: 500, removeOnFail: 1000 });
+}
+
+const REMINDER_LEAD_MS = 24 * 60 * 60 * 1000;
+
+/** Lembrete 24h antes do horário (imediato se já faltar menos que isso). */
+export async function enqueueBookingReminder(booking: { id: string; startAt: Date; rescheduleCount: number }) {
+  await enqueueBookingNotification(
+    {
+      bookingId: booking.id,
+      type: "reminder",
+      startAt: booking.startAt.toISOString(),
+      revision: booking.rescheduleCount,
+    },
+    Math.max(0, booking.startAt.getTime() - Date.now() - REMINDER_LEAD_MS),
+  );
+}
+
+/**
+ * Tira da fila um job ainda não processado (ex.: o lembrete do horário
+ * antigo). Job inexistente é no-op. Se o job estiver em execução o BullMQ
+ * recusa a remoção e o erro sobe; quem chama trata como best-effort, já que
+ * a checagem de startAt no worker (buildNotificationEmail) neutraliza o job.
+ */
+export async function removeBookingNotification(job: BookingNotificationRef) {
+  const existing = await bookingNotifications.getJob(bookingNotificationJobId(job));
+  await existing?.remove();
 }
 
 /**
@@ -241,8 +290,14 @@ export function buildNotificationEmail(
   booking: NotificationBooking,
 ): NotificationEmail | null {
   if (!booking.customer.email) return null;
-  if (job.type === "reminder" && booking.status !== "CONFIRMED") return null;
-  if (job.type === "confirmation" && booking.status !== "CONFIRMED") return null;
+  // Job de um horário que não vale mais (reserva remarcada depois do enqueue).
+  if (job.startAt && booking.startAt.toISOString() !== job.startAt) return null;
+  if (
+    (job.type === "reminder" || job.type === "confirmation" || job.type === "rescheduled") &&
+    booking.status !== "CONFIRMED"
+  ) {
+    return null;
+  }
 
   const locale = booking.customer.locale ?? booking.organization.defaultLocale;
   const date = new Intl.DateTimeFormat(locale, {

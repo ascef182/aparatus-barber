@@ -1189,6 +1189,11 @@
         "heading": "Bis bald!",
         "body": "Kurze Erinnerung: Ihr Termin für {service} bei {organization} steht an — {date}."
       },
+      "rescheduled": {
+        "subject": "Termin verschoben: {service} bei {organization}",
+        "heading": "Ihr Termin wurde verschoben",
+        "body": "Ihr Termin für {service} bei {organization} wurde auf {date} verschoben. Wir erinnern Sie rechtzeitig vor dem neuen Termin."
+      },
       "cancellation": {
         "subject": "Ihr Termin wurde storniert",
         "heading": "Termin storniert",

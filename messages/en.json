@@ -1189,6 +1189,11 @@
         "heading": "See you soon!",
         "body": "Just a friendly reminder: your {service} appointment at {organization} is coming up on {date}."
       },
+      "rescheduled": {
+        "subject": "Appointment rescheduled: {service} at {organization}",
+        "heading": "Your appointment has moved",
+        "body": "Your {service} appointment at {organization} has been rescheduled to {date}. We will remind you before the new time."
+      },
       "cancellation": {
         "subject": "Your appointment was cancelled",
         "heading": "Booking cancelled",

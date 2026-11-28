@@ -1189,6 +1189,11 @@
         "heading": "Até já!",
         "body": "Só um lembrete amigável: seu horário de {service} na {organization} é em {date}."
       },
+      "rescheduled": {
+        "subject": "Horário remarcado: {service} na {organization}",
+        "heading": "Seu horário mudou",
+        "body": "Seu horário de {service} na {organization} foi remarcado para {date}. Vamos te lembrar antes da nova data."
+      },
       "cancellation": {
         "subject": "Sua reserva foi cancelada",
         "heading": "Reserva cancelada",

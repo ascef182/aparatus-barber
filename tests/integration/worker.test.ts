@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
 import {
+  bookingNotificationJobId,
   buildNotificationEmail,
   buildNotificationIdempotencyKey,
   bookingNotifications,
   enqueueBookingNotification,
+  removeBookingNotification,
 } from "@/lib/notifications";
 import type { NotificationBooking } from "@/lib/notifications";
 import { renderBrandedEmail } from "@/lib/email-template";
@@ -145,6 +147,74 @@ describe("worker de notificações — construção/supressão de e-mail", () =>
     expect(job?.opts.attempts).toBe(5);
     expect(job?.opts.backoff).toEqual({ type: "exponential", delay: 1000 });
     await job?.remove();
+  });
+});
+
+describe("remarcação: jobs por revisão e e-mail rescheduled", () => {
+  const startAt = new Date("2026-08-10T09:00:00.000Z");
+
+  test("jobId inclui a revisão: lembrete e aviso de cada remarcação são jobs distintos", () => {
+    expect(bookingNotificationJobId({ bookingId: "b1", type: "confirmation" })).toBe("confirmation-b1");
+    expect(bookingNotificationJobId({ bookingId: "b1", type: "reminder", revision: 0 })).toBe("reminder-b1-r0");
+    expect(bookingNotificationJobId({ bookingId: "b1", type: "reminder", revision: 1 })).not.toBe(
+      bookingNotificationJobId({ bookingId: "b1", type: "reminder", revision: 0 }),
+    );
+    expect(bookingNotificationJobId({ bookingId: "b1", type: "rescheduled", revision: 2 })).toBe("rescheduled-b1-r2");
+  });
+
+  test("Redis real: lembrete r1 não é deduplicado pelo r0, e removeBookingNotification tira o antigo", async () => {
+    const bookingId = `test-resched-${Date.now()}`;
+    await enqueueBookingNotification({ bookingId, type: "reminder", revision: 0, startAt: startAt.toISOString() }, 60_000);
+    await enqueueBookingNotification({ bookingId, type: "reminder", revision: 1, startAt: "2026-08-10T10:00:00.000Z" }, 120_000);
+    const r1 = await bookingNotifications.getJob(`reminder-${bookingId}-r1`);
+    expect(r1?.opts.delay).toBe(120_000);
+    expect(r1?.data.startAt).toBe("2026-08-10T10:00:00.000Z");
+
+    await removeBookingNotification({ bookingId, type: "reminder", revision: 0 });
+    expect(await bookingNotifications.getJob(`reminder-${bookingId}-r0`)).toBeUndefined();
+    // Remover um job que não existe é no-op.
+    await expect(removeBookingNotification({ bookingId, type: "reminder", revision: 7 })).resolves.toBeUndefined();
+    await r1?.remove();
+  });
+
+  test("lembrete antigo de reserva remarcada vira no-op (startAt do job não bate)", () => {
+    const stale = buildNotificationEmail(
+      { bookingId: "b1", type: "reminder", revision: 0, startAt: "2026-08-09T09:00:00.000Z" },
+      booking({ startAt }),
+    );
+    expect(stale).toBeNull();
+    const current = buildNotificationEmail(
+      { bookingId: "b1", type: "reminder", revision: 1, startAt: startAt.toISOString() },
+      booking({ startAt }),
+    );
+    expect(current).not.toBeNull();
+  });
+
+  test("rescheduled: só para CONFIRMED, com o novo horário no fuso do tenant", () => {
+    const job = { bookingId: "b1", type: "rescheduled" as const, revision: 1, startAt: startAt.toISOString() };
+    expect(buildNotificationEmail(job, booking({ startAt, status: "PENDING" }))).toBeNull();
+    expect(buildNotificationEmail(job, booking({ startAt, status: "CANCELLED" }))).toBeNull();
+    const email = buildNotificationEmail(job, booking({ startAt }));
+    expect(email?.subject).toMatch(/remarcad/i);
+    // 09:00 UTC em agosto em Europe/Berlin = 11:00.
+    expect(email?.text).toContain("11:00");
+    expect(email?.attachments).toBeUndefined();
+  });
+
+  test.each(["pt", "en", "de"])("rescheduled tem tradução em %s", (locale) => {
+    const email = buildNotificationEmail(
+      { bookingId: "b1", type: "rescheduled", revision: 1, startAt: startAt.toISOString() },
+      booking({ startAt, customer: { email: "c@example.com", locale } }),
+    );
+    expect(email?.subject).toContain("Corte");
+    expect(email?.text).toContain("Barbearia X");
+    expect(email?.subject).not.toContain("emails.booking");
+  });
+
+  test("chave de idempotência por revisão: Resend não confunde o aviso de remarcações diferentes", () => {
+    expect(buildNotificationIdempotencyKey("booking.rescheduled", "b1-r1")).not.toBe(
+      buildNotificationIdempotencyKey("booking.rescheduled", "b1-r2"),
+    );
   });
 });
 

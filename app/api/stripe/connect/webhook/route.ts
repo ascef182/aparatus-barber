@@ -14,7 +14,7 @@ import {
   cancelPendingBookingByCheckoutSession,
   confirmBookingFromCheckoutSession,
 } from "@/lib/services/booking-service";
-import { enqueueBookingNotification } from "@/lib/notifications";
+import { enqueueBookingNotification, enqueueBookingReminder } from "@/lib/notifications";
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
@@ -65,10 +65,7 @@ export async function POST(request: Request) {
         });
         if (booking) {
           await enqueueBookingNotification({ bookingId, type: "confirmation" });
-          await enqueueBookingNotification(
-            { bookingId, type: "reminder" },
-            Math.max(0, booking.startAt.getTime() - Date.now() - 86400000),
-          );
+          await enqueueBookingReminder(booking);
         }
       }
     } else if (
