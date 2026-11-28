@@ -14,7 +14,7 @@ import {
   BookingRescheduleError,
   rescheduleBooking,
   rescheduleBookingForCustomer,
-} from "@/lib/services/booking-service";
+} from "@/lib/services/booking-reschedule-service";
 
 const NOT_FOUND = "Reserva não encontrada.";
 

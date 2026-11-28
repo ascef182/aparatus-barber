@@ -27,7 +27,7 @@ export function countRedemptions(couponId: string) {
 // Código (não texto livre) — quem chama do lado do cliente escolhe a
 // mensagem traduzida (ver couponReasonToMessage em service-item.tsx);
 // createBooking usa FALLBACK_MESSAGE ao lançar diretamente (mesmo padrão
-// de SLOT_TAKEN_MESSAGE em booking-service.ts: erro de corrida rara,
+// de SLOT_TAKEN_MESSAGE em booking-errors.ts: erro de corrida rara,
 // não fica atrás de i18n, só o caminho comum de preview fica).
 export type CouponReasonCode =
   | "invalid"

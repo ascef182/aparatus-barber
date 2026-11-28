@@ -13,7 +13,7 @@ export function createTestPrismaClient() {
 
 /**
  * Apaga só os claims de reembolso (`refund-request:refund-booking-<bookingId>-<valor>`,
- * ver requestRefund em lib/services/booking-service.ts) das reservas das orgs
+ * ver requestRefund em lib/services/booking-refund-service.ts) das reservas das orgs
  * deste arquivo. Chamar ANTES de apagar as reservas.
  *
  * Nunca `startsWith: "refund-request:"` sozinho: os arquivos de teste rodam

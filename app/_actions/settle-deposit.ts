@@ -8,7 +8,7 @@ import { assertOwnBookingAccess } from "@/lib/authz";
 import {
   BookingRefundError,
   settleLateCancelledDeposit as settleDeposit,
-} from "@/lib/services/booking-service";
+} from "@/lib/services/booking-refund-service";
 
 const NOT_FOUND = "Reserva não encontrada.";
 

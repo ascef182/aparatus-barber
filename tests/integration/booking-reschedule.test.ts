@@ -78,11 +78,11 @@ import { db } from "@/lib/db";
 import { runWithPlatformScope, runWithTenant } from "@/lib/tenant-context";
 import { saveRules } from "@/lib/services/settings-service";
 import { defaultRules } from "@/lib/rules/schemas";
+import { createBooking } from "@/lib/services/booking-service";
 import {
-  createBooking,
   rescheduleBooking,
   rescheduleBookingForCustomer,
-} from "@/lib/services/booking-service";
+} from "@/lib/services/booking-reschedule-service";
 import { futureMondayAt, futureMondayISO } from "../helpers/future-date";
 
 const SLOT_TAKEN = "Este horário não está mais disponível.";

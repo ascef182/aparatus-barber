@@ -1,0 +1,274 @@
+import * as Sentry from "@sentry/nextjs";
+import { getStripe } from "@/lib/stripe";
+import { sanitizeError } from "@/lib/error-sanitizer";
+import { isCancelledByStaff, refundableBalanceInCents } from "@/lib/rules/policies/refund";
+import {
+  claimStripeEvent,
+  markStripeEventFailed,
+  markStripeEventProcessed,
+} from "@/lib/services/stripe-event-service";
+import { db } from "@/lib/db";
+import { requireTenantId } from "@/lib/tenant-context";
+import { getOrganizationById } from "@/lib/services/organization-service";
+import { getResolvedRules } from "@/lib/services/settings-service";
+import { checkCancellation } from "@/lib/rules/policies/cancellation";
+import { logger } from "@/lib/logger";
+import { logAuditEvent } from "@/lib/services/audit-service";
+import { toError } from "@/lib/services/booking-errors";
+
+/** Erro de negócio do reembolso, com mensagem segura para exibir. */
+export class BookingRefundError extends Error {}
+
+export type RefundOutcome = "refunded" | "duplicate" | "skipped" | "failed";
+
+/**
+ * Pede o reembolso ao Stripe (conta conectada da própria org) e registra a
+ * trilha de auditoria. NÃO grava refundedAmountInCents/paymentStatus: o
+ * webhook Connect (applyRefundToBooking) continua sendo o único escritor,
+ * evitando contagem dupla.
+ *
+ * Idempotência em duas camadas, ambas com a chave
+ * `refund-booking-<bookingId>-<amount>`:
+ * - Stripe idempotencyKey: com uma chave só por booking, um segundo
+ *   reembolso de valor DIFERENTE (ex.: saldo depois de um parcial manual)
+ *   seria respondido com o replay do primeiro (ou erro de parâmetros
+ *   divergentes). Como amount = pago - já reembolsado e o pago é fixo, o
+ *   par (booking, amount) identifica um único estado de saldo.
+ * - claim local na tabela StripeEvent (`refund-request:<chave>`): o
+ *   webhook pode demorar, então o saldo lido do banco ainda é o antigo; sem
+ *   o claim, um segundo clique chamaria o Stripe de novo (a chave do
+ *   Stripe expira em 24h). Falha libera o claim (FAILED) para nova
+ *   tentativa; claim PROCESSING abandonado é retomável após 5min.
+ *
+ * O valor é sempre revalidado contra o saldo do banco (escopado por
+ * tenant): nunca acima do saldo, nunca vindo de input do cliente.
+ */
+export async function requestRefund(
+  bookingId: string,
+  amountInCents: number,
+  actorId?: string,
+): Promise<RefundOutcome> {
+  const ctx: RefundContext = {
+    organizationId: requireTenantId(),
+    bookingId,
+    amountInCents,
+    actorId,
+  };
+  // Nunca lança: qualquer erro fora da chamada ao Stripe (leitura da org,
+  // claim, banco) também vira REFUND_FAILED + Sentry, pra que o
+  // cancelamento siga com notificação, waitlist e BOOKING_CANCELLED.
+  try {
+    return await requestRefundUnguarded(ctx);
+  } catch (error) {
+    return reportRefundFailure(ctx, error, "internal_error");
+  }
+}
+
+type RefundContext = {
+  organizationId: string;
+  bookingId: string;
+  amountInCents: number;
+  actorId?: string;
+};
+
+async function requestRefundUnguarded(ctx: RefundContext): Promise<RefundOutcome> {
+  const { organizationId, amountInCents } = ctx;
+  const log = logger({ organizationId, bookingId: ctx.bookingId });
+  const booking = await db.booking.findUnique({ where: { id: ctx.bookingId } });
+  if (!booking) return "skipped";
+  const balance = refundableBalanceInCents(booking);
+  if (
+    !Number.isInteger(amountInCents) ||
+    amountInCents <= 0 ||
+    amountInCents > balance ||
+    !booking.stripePaymentIntentId
+  ) {
+    log.warn({ amountInCents, balance }, "booking.refund_skipped");
+    return "skipped";
+  }
+
+  const organization = await getOrganizationById(organizationId);
+  const stripeAccount = organization?.stripeConnectAccountId;
+  if (!stripeAccount) {
+    return reportRefundFailure(
+      ctx,
+      new Error("Organização sem conta Stripe Connect."),
+      "no_connect_account",
+    );
+  }
+  const idempotencyKey = `refund-booking-${booking.id}-${amountInCents}`;
+  const claimId = `refund-request:${idempotencyKey}`;
+  const claim = await claimStripeEvent({
+    id: claimId,
+    type: "refund.requested",
+    accountId: stripeAccount,
+  });
+  if (claim !== "claimed") {
+    log.info({ amountInCents, claim }, "booking.refund_duplicate_skipped");
+    return "duplicate";
+  }
+
+  let refund: { id: string; status: string | null };
+  try {
+    refund = await getStripe().refunds.create(
+      { payment_intent: booking.stripePaymentIntentId, amount: amountInCents },
+      { stripeAccount, idempotencyKey },
+    );
+  } catch (error) {
+    await bestEffort(ctx, "mark_claim_failed", () =>
+      markStripeEventFailed(claimId, sanitizeError(toError(error))),
+    );
+    const code = (error as { code?: string } | null)?.code;
+    return reportRefundFailure(ctx, error, code ? `stripe_${code}` : "stripe_error");
+  }
+
+  // O dinheiro já saiu: daqui pra frente nada pode virar REFUND_FAILED nem
+  // lançar. Cada passo de bookkeeping é isolado. Se marcar o claim falhar,
+  // ele fica PROCESSING e é retomável após 5min com a MESMA chave do
+  // Stripe (replay, sem segundo reembolso dentro de 24h).
+  log.info({ amountInCents, refundStatus: refund.status }, "booking.refund_requested");
+  await bestEffort(ctx, "audit_refund_requested", () =>
+    logAuditEvent({
+      entity: "Booking",
+      action: "REFUND_REQUESTED",
+      entityId: booking.id,
+      actorId: ctx.actorId,
+      organizationId,
+      metadata: { amountInCents, refundId: refund.id, refundStatus: refund.status },
+    }),
+  );
+  await bestEffort(ctx, "mark_claim_processed", () => markStripeEventProcessed(claimId));
+  return "refunded";
+}
+
+function captureRefundError(ctx: RefundContext, error: unknown, reason: string) {
+  const sanitized = sanitizeError(toError(error));
+  logger({ organizationId: ctx.organizationId, bookingId: ctx.bookingId }).error(
+    { err: sanitized, reason },
+    "booking.refund_failed",
+  );
+  Sentry.captureException(sanitized, {
+    tags: { area: "booking.refund", reason },
+    extra: { bookingId: ctx.bookingId, organizationId: ctx.organizationId },
+  });
+}
+
+/** Loga + Sentry + audit REFUND_FAILED (o próprio audit é best-effort). */
+async function reportRefundFailure(
+  ctx: RefundContext,
+  error: unknown,
+  reason: string,
+): Promise<"failed"> {
+  captureRefundError(ctx, error, reason);
+  try {
+    await logAuditEvent({
+      entity: "Booking",
+      action: "REFUND_FAILED",
+      entityId: ctx.bookingId,
+      actorId: ctx.actorId,
+      organizationId: ctx.organizationId,
+      metadata: { amountInCents: ctx.amountInCents, reason },
+    });
+  } catch (auditError) {
+    logger({ organizationId: ctx.organizationId, bookingId: ctx.bookingId }).error(
+      { err: sanitizeError(toError(auditError)) },
+      "booking.refund_failed_audit_error",
+    );
+  }
+  return "failed";
+}
+
+/** Passo de bookkeeping que não pode derrubar o fluxo: falha vira log + Sentry. */
+async function bestEffort(ctx: RefundContext, step: string, fn: () => Promise<unknown>) {
+  try {
+    await fn();
+  } catch (error) {
+    captureRefundError(ctx, error, step);
+  }
+}
+
+
+/**
+ * Reembolsa `amountInCents` do pagamento online da reserva (tenant atual).
+ * Nunca lança (nem por falha do Stripe, nem por erro de banco no passo de
+ * reembolso): registra REFUND_FAILED + Sentry e
+ * devolve `{ refunded: false }`. Valor fora do saldo reembolsável, reserva
+ * de outro tenant ou pedido duplicado também devolvem `{ refunded: false }`
+ * sem chamar o Stripe.
+ */
+export async function refundBookingPayment(
+  bookingId: string,
+  amountInCents: number,
+  actorId?: string,
+): Promise<{ refunded: boolean }> {
+  const outcome = await requestRefund(bookingId, amountInCents, actorId);
+  return { refunded: outcome === "refunded" };
+}
+
+const SETTLE_NOT_FOUND = "Reserva não encontrada.";
+const SETTLEABLE_PAYMENT_STATUSES = new Set(["PAID", "PARTIALLY_REFUNDED", "REFUNDED"]);
+
+/**
+ * Decisão do dono sobre o sinal retido num cancelamento TARDIO feito pelo
+ * CLIENTE (o único caso em que cancelBooking não reembolsa sozinho).
+ * "keep" só registra DEPOSIT_RETAINED; "refund" devolve o saldo
+ * reembolsável, recalculado do banco. Pode ser chamado de novo (mudar de
+ * ideia de "keep" para "refund"); um "refund" repetido não duplica.
+ *
+ * Qualquer reserva fora desse caso responde "Reserva não encontrada." (não
+ * confirma a existência nem o estado de reserva alheia). Autorização de
+ * staff (RBAC + próprio profissional) fica na action.
+ */
+export async function settleLateCancelledDeposit(
+  bookingId: string,
+  decision: "refund" | "keep",
+  actorId?: string,
+): Promise<{ refundedInCents: number }> {
+  const organizationId = requireTenantId();
+  const booking = await db.booking.findUnique({ where: { id: bookingId } });
+  if (
+    !booking ||
+    booking.status !== "CANCELLED" ||
+    !booking.cancelledAt ||
+    booking.onlinePaymentAmountInCents <= 0 ||
+    !SETTLEABLE_PAYMENT_STATUSES.has(booking.paymentStatus)
+  ) {
+    throw new BookingRefundError(SETTLE_NOT_FOUND);
+  }
+  const [customer, rules] = await Promise.all([
+    db.customer.findUnique({ where: { id: booking.customerId }, select: { userId: true } }),
+    getResolvedRules(),
+  ]);
+  if (isCancelledByStaff(booking.cancelledBy, customer?.userId)) {
+    throw new BookingRefundError(SETTLE_NOT_FOUND);
+  }
+  // Tardio = no momento do cancelamento (cancelledAt), com as regras atuais.
+  const check = checkCancellation(booking, rules, booking.cancelledAt);
+  if (!check.allowed || !check.lateCancellation) {
+    throw new BookingRefundError(SETTLE_NOT_FOUND);
+  }
+
+  const balance = refundableBalanceInCents(booking);
+  if (decision === "keep") {
+    if (balance > 0) {
+      await logAuditEvent({
+        entity: "Booking",
+        action: "DEPOSIT_RETAINED",
+        entityId: booking.id,
+        actorId,
+        organizationId,
+        metadata: { retainedInCents: balance },
+      });
+    }
+    return { refundedInCents: 0 };
+  }
+
+  if (balance <= 0) return { refundedInCents: 0 };
+  const outcome = await requestRefund(booking.id, balance, actorId);
+  if (outcome === "failed") {
+    throw new BookingRefundError(
+      "Não foi possível reembolsar agora. Tente novamente em instantes.",
+    );
+  }
+  return { refundedInCents: outcome === "refunded" ? balance : 0 };
+}

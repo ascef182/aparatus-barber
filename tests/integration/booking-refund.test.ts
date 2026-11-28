@@ -61,9 +61,11 @@ import {
   applyRefundToBooking,
   cancelBooking,
   cancelBookingForCustomer,
+} from "@/lib/services/booking-service";
+import {
   refundBookingPayment,
   settleLateCancelledDeposit,
-} from "@/lib/services/booking-service";
+} from "@/lib/services/booking-refund-service";
 
 process.env.STRIPE_SECRET_KEY ||= "sk_test_fake";
 
