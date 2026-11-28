@@ -128,6 +128,7 @@ describe("deriveDepositNotice", () => {
     status: "CANCELLED" as const,
     paymentStatus: "PAID" as const,
     onlinePaymentAmountInCents: 3000,
+    refundedAmountInCents: 0,
     startAt,
     cancelledAt: new Date("2026-12-10T10:00:00Z"), // 5h antes: tardio
     cancelledBy: "customer-user",
@@ -139,9 +140,33 @@ describe("deriveDepositNotice", () => {
     expect(deriveDepositNotice(base, rules)).toBe("retained_decision");
   });
 
-  test("cliente cancelou dentro da janela grátis: sem aviso", () => {
-    const early = { ...base, cancelledAt: new Date("2026-12-08T10:00:00Z") };
+  test("cliente cancelou dentro da janela grátis e já foi reembolsado: sem aviso", () => {
+    const early = { ...base, cancelledAt: new Date("2026-12-08T10:00:00Z"), paymentStatus: "REFUNDED" as const, refundedAmountInCents: 3000 };
     expect(deriveDepositNotice(early, rules)).toBeNull();
+  });
+
+  test("cliente cancelou cedo e o reembolso automático falhou (segue PAID): reembolso devido", () => {
+    const early = { ...base, cancelledAt: new Date("2026-12-08T10:00:00Z") };
+    expect(deriveDepositNotice(early, rules)).toBe("refund_pending");
+  });
+
+  test("barbearia cancelou com reembolso parcial: saldo ainda devido", () => {
+    const partial = { ...base, cancelledBy: "staff-user", paymentStatus: "PARTIALLY_REFUNDED" as const, refundedAmountInCents: 1000 };
+    expect(deriveDepositNotice(partial, rules)).toBe("refund_pending");
+  });
+
+  test("cliente cancelou tarde com reembolso parcial: sinal retido, decidir", () => {
+    const partial = { ...base, paymentStatus: "PARTIALLY_REFUNDED" as const, refundedAmountInCents: 1000 };
+    expect(deriveDepositNotice(partial, rules)).toBe("retained_decision");
+  });
+
+  test("PARTIALLY_REFUNDED sem saldo (inconsistente): sem aviso", () => {
+    const none = { ...base, cancelledBy: "staff-user", paymentStatus: "PARTIALLY_REFUNDED" as const, refundedAmountInCents: 3000 };
+    expect(deriveDepositNotice(none, rules)).toBeNull();
+  });
+
+  test("cancelada com dinheiro e sem cancelledAt: não quebra, conta como devido", () => {
+    expect(deriveDepositNotice({ ...base, cancelledAt: null }, rules)).toBe("refund_pending");
   });
 
   test("dono já decidiu ficar com o sinal: some o aviso", () => {

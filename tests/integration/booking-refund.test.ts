@@ -333,7 +333,7 @@ describe("settleLateCancelledDeposit (service)", () => {
   test('"refund" chama refunds.create com o saldo e chave idempotente', async () => {
     const booking = await lateCustomerCancelled();
     const result = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
-    expect(result).toEqual({ refundedInCents: 3000 });
+    expect(result).toEqual({ outcome: "refunded", refundedInCents: 3000 });
     expect(mocks.refundsCreate).toHaveBeenCalledWith(
       { payment_intent: booking.stripePaymentIntentId, amount: 3000 },
       { stripeAccount: org.acct, idempotencyKey: `refund-booking-${booking.id}-3000` },
@@ -343,14 +343,14 @@ describe("settleLateCancelledDeposit (service)", () => {
   test('"keep" não chama o Stripe e grava DEPOSIT_RETAINED; depois "refund" ainda funciona', async () => {
     const booking = await lateCustomerCancelled();
     const kept = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "keep", staffUserId));
-    expect(kept).toEqual({ refundedInCents: 0 });
+    expect(kept).toEqual({ outcome: "kept", refundedInCents: 0 });
     expect(mocks.refundsCreate).not.toHaveBeenCalled();
     const [retained] = await audits("DEPOSIT_RETAINED", booking.id);
     expect(retained.organizationId).toBe(org.id);
     expect(retained.actorId).toBe(staffUserId);
 
     const refunded = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
-    expect(refunded).toEqual({ refundedInCents: 3000 });
+    expect(refunded).toEqual({ outcome: "refunded", refundedInCents: 3000 });
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
   });
 
@@ -358,7 +358,7 @@ describe("settleLateCancelledDeposit (service)", () => {
     const booking = await lateCustomerCancelled();
     await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
     const second = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
-    expect(second).toEqual({ refundedInCents: 0 });
+    expect(second).toEqual({ outcome: "already_requested", refundedInCents: 0 });
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
   });
 
@@ -371,7 +371,7 @@ describe("settleLateCancelledDeposit (service)", () => {
     });
     // Saldo agora 2000: valor e chave mudam, total nunca passa do pago.
     const result = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
-    expect(result).toEqual({ refundedInCents: 2000 });
+    expect(result).toEqual({ outcome: "refunded", refundedInCents: 2000 });
     expect(mocks.refundsCreate).toHaveBeenCalledWith(
       { payment_intent: booking.stripePaymentIntentId, amount: 2000 },
       expect.objectContaining({ idempotencyKey: `refund-booking-${booking.id}-2000` }),
@@ -383,29 +383,95 @@ describe("settleLateCancelledDeposit (service)", () => {
     });
     vi.clearAllMocks();
     const again = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
-    expect(again).toEqual({ refundedInCents: 0 });
+    expect(again).toEqual({ outcome: "nothing_to_refund", refundedInCents: 0 });
     expect(mocks.refundsCreate).not.toHaveBeenCalled();
     const after = await reload(booking.id);
     expect(after.refundedAmountInCents).toBe(3000);
     expect(after.paymentStatus).toBe("REFUNDED");
   });
 
-  test("recusa reserva cancelada pelo staff, reserva não cancelada e cancelamento do cliente fora da janela", async () => {
+  test("reserva não cancelada: Reserva não encontrada. (refund e keep)", async () => {
+    const active = await paidBooking(2);
+    for (const decision of ["refund", "keep"] as const) {
+      await expect(runWithTenant(org.id, () => settleLateCancelledDeposit(active.id, decision, staffUserId))).rejects.toThrow(
+        "Reserva não encontrada.",
+      );
+    }
+    expect(mocks.refundsCreate).not.toHaveBeenCalled();
+  });
+
+  test("saldo devido (staff ou cliente na janela grátis) não pode ser retido; refund já pedido responde already_requested", async () => {
     const byStaff = await paidBooking(2);
     await runWithTenant(org.id, () => cancelBooking(byStaff.id, staffUserId));
-    const active = await paidBooking(2);
     const early = await paidBooking(48);
     await runWithTenant(org.id, () => cancelBookingForCustomer(early.id, customerId, customerUserId));
     vi.clearAllMocks();
 
-    for (const id of [byStaff.id, active.id, early.id]) {
-      await expect(runWithTenant(org.id, () => settleLateCancelledDeposit(id, "refund", staffUserId))).rejects.toThrow(
-        "Reserva não encontrada.",
-      );
+    for (const id of [byStaff.id, early.id]) {
       await expect(runWithTenant(org.id, () => settleLateCancelledDeposit(id, "keep", staffUserId))).rejects.toThrow(
-        "Reserva não encontrada.",
+        "Este valor é devido ao cliente e não pode ser retido.",
       );
+      // O automático já pediu este valor: não chama o Stripe de novo nem finge sucesso.
+      await expect(runWithTenant(org.id, () => settleLateCancelledDeposit(id, "refund", staffUserId))).resolves.toEqual({
+        outcome: "already_requested",
+        refundedInCents: 0,
+      });
     }
+    expect(mocks.refundsCreate).not.toHaveBeenCalled();
+    expect(await audits("DEPOSIT_RETAINED", byStaff.id)).toHaveLength(0);
+  });
+
+  test.each([
+    ["barbearia cancelou", () => staffUserId, 2],
+    ["cliente cancelou na janela grátis", () => customerUserId, 48],
+  ])("%s e o reembolso automático falhou: retry reembolsa o saldo uma vez só", async (_label, cancelledBy, hoursAhead) => {
+    mocks.refundsCreate.mockRejectedValueOnce(new Error("stripe down"));
+    const booking = await paidBooking(hoursAhead);
+    await runWithTenant(org.id, () => cancelBooking(booking.id, cancelledBy()));
+    expect(await audits("REFUND_FAILED", booking.id)).toHaveLength(1);
+    vi.clearAllMocks();
+
+    const retry = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
+    expect(retry).toEqual({ outcome: "refunded", refundedInCents: 3000 });
+    expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.refundsCreate).toHaveBeenCalledWith(
+      { payment_intent: booking.stripePaymentIntentId, amount: 3000 },
+      { stripeAccount: org.acct, idempotencyKey: `refund-booking-${booking.id}-3000` },
+    );
+    const [requested] = await audits("REFUND_REQUESTED", booking.id);
+    expect(requested.actorId).toBe(staffUserId);
+    expect(requested.organizationId).toBe(org.id);
+
+    const again = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
+    expect(again).toEqual({ outcome: "already_requested", refundedInCents: 0 });
+    expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
+    // O webhook continua sendo o único escritor do total reembolsado.
+    expect((await reload(booking.id)).refundedAmountInCents).toBe(0);
+  });
+
+  test("retry de saldo devido com PARTIALLY_REFUNDED reembolsa só o saldo", async () => {
+    mocks.refundsCreate.mockRejectedValueOnce(new Error("stripe down"));
+    const booking = await paidBooking(2);
+    await runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId));
+    await applyRefundToBooking(booking.stripePaymentIntentId!, {
+      id: `re_${randomUUID().slice(0, 8)}`,
+      status: "succeeded",
+      amountInCents: 1000,
+    });
+    vi.clearAllMocks();
+    const retry = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
+    expect(retry).toEqual({ outcome: "refunded", refundedInCents: 2000 });
+    expect(mocks.refundsCreate).toHaveBeenCalledWith(
+      { payment_intent: booking.stripePaymentIntentId, amount: 2000 },
+      expect.objectContaining({ idempotencyKey: `refund-booking-${booking.id}-2000` }),
+    );
+  });
+
+  test("claim em andamento (outro pedido do mesmo valor rodando): in_progress, sem Stripe", async () => {
+    const booking = await lateCustomerCancelled();
+    mocks.claimStripeEvent.mockResolvedValueOnce("in_progress");
+    const result = await runWithTenant(org.id, () => settleLateCancelledDeposit(booking.id, "refund", staffUserId));
+    expect(result).toEqual({ outcome: "in_progress", refundedInCents: 0 });
     expect(mocks.refundsCreate).not.toHaveBeenCalled();
   });
 

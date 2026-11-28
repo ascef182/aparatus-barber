@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { getStripe } from "@/lib/stripe";
 import { sanitizeError } from "@/lib/error-sanitizer";
-import { isCancelledByStaff, refundableBalanceInCents } from "@/lib/rules/policies/refund";
+import { classifyCancelledPayment, refundableBalanceInCents } from "@/lib/rules/policies/refund";
 import {
   claimStripeEvent,
   markStripeEventFailed,
@@ -11,7 +11,6 @@ import { db } from "@/lib/db";
 import { requireTenantId } from "@/lib/tenant-context";
 import { getOrganizationById } from "@/lib/services/organization-service";
 import { getResolvedRules } from "@/lib/services/settings-service";
-import { checkCancellation } from "@/lib/rules/policies/cancellation";
 import { logger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/services/audit-service";
 import { toError } from "@/lib/services/booking-errors";
@@ -19,7 +18,14 @@ import { toError } from "@/lib/services/booking-errors";
 /** Erro de negócio do reembolso, com mensagem segura para exibir. */
 export class BookingRefundError extends Error {}
 
-export type RefundOutcome = "refunded" | "duplicate" | "skipped" | "failed";
+/**
+ * - refunded: o Stripe aceitou o pedido agora;
+ * - already_requested: este mesmo valor já foi pedido (claim PROCESSED);
+ * - in_progress: outro pedido do mesmo valor está rodando agora;
+ * - skipped: nada a pedir (valor fora do saldo, sem PaymentIntent, outro tenant);
+ * - failed: Stripe ou banco falhou (REFUND_FAILED + Sentry).
+ */
+export type RefundOutcome = "refunded" | "already_requested" | "in_progress" | "skipped" | "failed";
 
 /**
  * Pede o reembolso ao Stripe (conta conectada da própria org) e registra a
@@ -105,7 +111,7 @@ async function requestRefundUnguarded(ctx: RefundContext): Promise<RefundOutcome
   });
   if (claim !== "claimed") {
     log.info({ amountInCents, claim }, "booking.refund_duplicate_skipped");
-    return "duplicate";
+    return claim === "processed" ? "already_requested" : "in_progress";
   }
 
   let refund: { id: string; status: string | null };
@@ -208,28 +214,42 @@ export async function refundBookingPayment(
 const SETTLE_NOT_FOUND = "Reserva não encontrada.";
 const SETTLEABLE_PAYMENT_STATUSES = new Set(["PAID", "PARTIALLY_REFUNDED", "REFUNDED"]);
 
+/** Resultado explícito para a UI nunca mostrar sucesso falso. */
+export type SettleOutcome =
+  | "refunded"
+  | "already_requested"
+  | "in_progress"
+  | "nothing_to_refund"
+  | "kept";
+export type SettleResult = { outcome: SettleOutcome; refundedInCents: number };
+
 /**
- * Decisão do dono sobre o sinal retido num cancelamento TARDIO feito pelo
- * CLIENTE (o único caso em que cancelBooking não reembolsa sozinho).
- * "keep" só registra DEPOSIT_RETAINED; "refund" devolve o saldo
- * reembolsável, recalculado do banco. Pode ser chamado de novo (mudar de
- * ideia de "keep" para "refund"); um "refund" repetido não duplica.
+ * Decisão do dono/gerente sobre o pagamento online de uma reserva CANCELADA:
+ * - saldo RETIDO (cliente cancelou tarde): "keep" registra DEPOSIT_RETAINED,
+ *   "refund" devolve o saldo;
+ * - saldo DEVIDO (barbearia cancelou, ou cliente cancelou na janela grátis,
+ *   e o reembolso automático falhou ou ainda não voltou): "refund" tenta de
+ *   novo; "keep" é recusado, o dinheiro é do cliente.
+ * O valor é sempre o saldo reembolsável recalculado do banco, nunca input.
+ * Pedido repetido do mesmo saldo não chama o Stripe de novo (claim local +
+ * idempotencyKey `refund-booking-<id>-<amount>`): volta already_requested
+ * ou in_progress. O webhook Connect segue como único escritor de
+ * refundedAmountInCents.
  *
- * Qualquer reserva fora desse caso responde "Reserva não encontrada." (não
- * confirma a existência nem o estado de reserva alheia). Autorização de
- * staff (RBAC + próprio profissional) fica na action.
+ * Reserva não cancelada, sem pagamento online ou de outro tenant responde
+ * "Reserva não encontrada.". Autorização de staff (RBAC + próprio
+ * profissional) fica na action.
  */
 export async function settleLateCancelledDeposit(
   bookingId: string,
   decision: "refund" | "keep",
   actorId?: string,
-): Promise<{ refundedInCents: number }> {
+): Promise<SettleResult> {
   const organizationId = requireTenantId();
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
   if (
     !booking ||
     booking.status !== "CANCELLED" ||
-    !booking.cancelledAt ||
     booking.onlinePaymentAmountInCents <= 0 ||
     !SETTLEABLE_PAYMENT_STATUSES.has(booking.paymentStatus)
   ) {
@@ -239,17 +259,13 @@ export async function settleLateCancelledDeposit(
     db.customer.findUnique({ where: { id: booking.customerId }, select: { userId: true } }),
     getResolvedRules(),
   ]);
-  if (isCancelledByStaff(booking.cancelledBy, customer?.userId)) {
-    throw new BookingRefundError(SETTLE_NOT_FOUND);
-  }
-  // Tardio = no momento do cancelamento (cancelledAt), com as regras atuais.
-  const check = checkCancellation(booking, rules, booking.cancelledAt);
-  if (!check.allowed || !check.lateCancellation) {
-    throw new BookingRefundError(SETTLE_NOT_FOUND);
-  }
-
+  const kind = classifyCancelledPayment(booking, customer?.userId, rules);
   const balance = refundableBalanceInCents(booking);
+
   if (decision === "keep") {
+    if (kind === "owed") {
+      throw new BookingRefundError("Este valor é devido ao cliente e não pode ser retido.");
+    }
     if (balance > 0) {
       await logAuditEvent({
         entity: "Booking",
@@ -260,15 +276,27 @@ export async function settleLateCancelledDeposit(
         metadata: { retainedInCents: balance },
       });
     }
-    return { refundedInCents: 0 };
+    return { outcome: "kept", refundedInCents: 0 };
   }
 
-  if (balance <= 0) return { refundedInCents: 0 };
-  const outcome = await requestRefund(booking.id, balance, actorId);
-  if (outcome === "failed") {
+  if (balance <= 0) return { outcome: "nothing_to_refund", refundedInCents: 0 };
+  if (!booking.stripePaymentIntentId) {
     throw new BookingRefundError(
-      "Não foi possível reembolsar agora. Tente novamente em instantes.",
+      "Pagamento sem referência no Stripe. Faça o reembolso pelo painel do Stripe.",
     );
   }
-  return { refundedInCents: outcome === "refunded" ? balance : 0 };
+  const outcome = await requestRefund(booking.id, balance, actorId);
+  switch (outcome) {
+    case "refunded":
+      return { outcome, refundedInCents: balance };
+    case "already_requested":
+    case "in_progress":
+      return { outcome, refundedInCents: 0 };
+    case "skipped":
+      return { outcome: "nothing_to_refund", refundedInCents: 0 };
+    case "failed":
+      throw new BookingRefundError(
+        "Não foi possível reembolsar agora. Tente novamente em instantes.",
+      );
+  }
 }

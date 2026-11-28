@@ -1,6 +1,10 @@
 import { db } from "@/lib/db";
 import { getResolvedRules } from "@/lib/services/settings-service";
-import { deriveDepositNotice, type DepositNotice } from "@/lib/rules/policies/refund";
+import {
+  deriveDepositNotice,
+  refundableBalanceInCents,
+  type DepositNotice,
+} from "@/lib/rules/policies/refund";
 import type { BookingStatus, PaymentStatus } from "@/generated/prisma/client";
 
 type AgendaBookingRow = {
@@ -8,6 +12,7 @@ type AgendaBookingRow = {
   status: BookingStatus;
   paymentStatus: PaymentStatus;
   onlinePaymentAmountInCents: number;
+  refundedAmountInCents: number;
   startAt: Date;
   cancelledAt: Date | null;
   cancelledBy: string | null;
@@ -17,13 +22,13 @@ type AgendaBookingRow = {
 /**
  * Selo de sinal por reserva da agenda (id -> aviso), derivado sem coluna
  * nova. Precisa rodar dentro do escopo do tenant (db escopado). Só consulta
- * regras/audit se houver cancelada paga na janela.
+ * regras/audit se houver cancelada com saldo reembolsável na janela.
  */
 export async function loadDepositNotices(
   bookings: readonly AgendaBookingRow[],
 ): Promise<Map<string, DepositNotice>> {
   const candidates = bookings.filter(
-    (booking) => booking.status === "CANCELLED" && booking.paymentStatus === "PAID",
+    (booking) => booking.status === "CANCELLED" && refundableBalanceInCents(booking) > 0,
   );
   if (candidates.length === 0) return new Map();
   const [rules, decisions] = await Promise.all([

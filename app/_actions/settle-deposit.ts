@@ -13,8 +13,10 @@ import {
 const NOT_FOUND = "Reserva não encontrada.";
 
 /**
- * Dono/equipe decide o destino do sinal retido num cancelamento tardio do
- * cliente: "refund" devolve o saldo, "keep" só registra a decisão.
+ * Dono/gerente decide o destino do pagamento online de uma reserva
+ * cancelada: devolve ou fica com o sinal retido (cancelamento tardio do
+ * cliente), ou tenta de novo um reembolso devido que falhou. Devolve
+ * { outcome, refundedInCents } para a UI mostrar a mensagem certa.
  *
  * staffActionClient (não o Write): reembolsar um cliente não deve ficar
  * bloqueado por trial expirado. RBAC booking:refund, que só owner e manager

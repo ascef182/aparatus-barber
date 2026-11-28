@@ -222,7 +222,7 @@ describe("action settleLateCancelledDeposit", () => {
       amountInCents: 999_999,
     } as never);
     expect(result?.serverError).toBeUndefined();
-    expect(result?.data).toEqual({ refundedInCents: 3000 });
+    expect(result?.data).toEqual({ outcome: "refunded", refundedInCents: 3000 });
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
     expect(mocks.refundsCreate).toHaveBeenCalledWith(
       { payment_intent: booking.stripePaymentIntentId, amount: 3000 },
@@ -236,7 +236,7 @@ describe("action settleLateCancelledDeposit", () => {
   test('"keep" grava DEPOSIT_RETAINED com actor e org, sem Stripe', async () => {
     const booking = await lateCancelledByCustomer();
     const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "keep" });
-    expect(result?.data).toEqual({ refundedInCents: 0 });
+    expect(result?.data).toEqual({ outcome: "kept", refundedInCents: 0 });
     expect(mocks.refundsCreate).not.toHaveBeenCalled();
     const [retained] = await audits("DEPOSIT_RETAINED", booking.id);
     expect(retained.organizationId).toBe(org.id);
@@ -248,7 +248,7 @@ describe("action settleLateCancelledDeposit", () => {
     const booking = await lateCancelledByCustomer();
     await settleLateCancelledDeposit({ bookingId: booking.id, decision: "refund" });
     const second = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "refund" });
-    expect(second?.data).toEqual({ refundedInCents: 0 });
+    expect(second?.data).toEqual({ outcome: "already_requested", refundedInCents: 0 });
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
   });
 
@@ -257,7 +257,7 @@ describe("action settleLateCancelledDeposit", () => {
     mocks.sessionUserId = users.owner;
     const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "refund" });
     expect(result?.serverError).toBeUndefined();
-    expect(result?.data).toEqual({ refundedInCents: 3000 });
+    expect(result?.data).toEqual({ outcome: "refunded", refundedInCents: 3000 });
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
   });
 
@@ -266,7 +266,7 @@ describe("action settleLateCancelledDeposit", () => {
     mocks.sessionUserId = users.manager;
     const result = await settleLateCancelledDeposit({ bookingId: booking.id, decision: "refund" });
     expect(result?.serverError).toBeUndefined();
-    expect(result?.data).toEqual({ refundedInCents: 3000 });
+    expect(result?.data).toEqual({ outcome: "refunded", refundedInCents: 3000 });
     expect(mocks.refundsCreate).toHaveBeenCalledTimes(1);
     const [requested] = await audits("REFUND_REQUESTED", booking.id);
     expect(requested.actorId).toBe(users.manager);

@@ -57,12 +57,38 @@ export function isCancelledByStaff(
 export type DepositNotice = "refund_pending" | "retained_decision";
 
 /**
- * Selos derivados da agenda (sem coluna nova):
- * - refund_pending: a barbearia cancelou e o dinheiro ainda está PAID
- *   (o reembolso automático falhou);
- * - retained_decision: o cliente cancelou dentro da janela (tardio no
- *   momento do cancelamento) e o dono ainda não decidiu (depositDecided
- *   vem do audit DEPOSIT_RETAINED) nem devolveu.
+ * Destino do saldo de uma reserva CANCELADA, pela regra de reembolso:
+ * - "owed": o cliente tem direito ao saldo (barbearia cancelou, ou o cliente
+ *   cancelou na janela grátis). Se ainda há saldo, o reembolso automático
+ *   falhou ou está pendente no Stripe.
+ * - "retained": o cliente cancelou tarde (no momento do cancelamento, com as
+ *   regras atuais); o dono decide devolver ou ficar.
+ * Sem cancelledAt (dado incompleto) conta como "owed": dinheiro capturado
+ * numa reserva cancelada sem prova de cancelamento tardio é do cliente.
+ */
+export function classifyCancelledPayment(
+  booking: { startAt: Date; cancelledAt: Date | null; cancelledBy: string | null },
+  customerUserId: string | null | undefined,
+  rules: ResolvedRules,
+): "owed" | "retained" {
+  if (isCancelledByStaff(booking.cancelledBy, customerUserId)) return "owed";
+  if (!booking.cancelledAt) return "owed";
+  const check = checkCancellation(
+    { startAt: booking.startAt, priceInCents: 0, discountInCents: 0 },
+    rules,
+    booking.cancelledAt,
+  );
+  // !allowed = cancelado já no horário ou depois: tão tardio quanto possível.
+  return !check.allowed || check.lateCancellation ? "retained" : "owed";
+}
+
+/**
+ * Selos derivados da agenda (sem coluna nova), só para reserva CANCELADA
+ * com saldo reembolsável (PAID ou PARTIALLY_REFUNDED):
+ * - refund_pending: o saldo é devido ao cliente (classifyCancelledPayment
+ *   "owed") e ainda não voltou; o dono pode tentar de novo;
+ * - retained_decision: cancelamento tardio do cliente e o dono ainda não
+ *   decidiu (depositDecided vem do audit DEPOSIT_RETAINED).
  * Só informativo: quem decide o valor é o servidor.
  */
 export function deriveDepositNotice(
@@ -70,6 +96,7 @@ export function deriveDepositNotice(
     status: BookingStatus;
     paymentStatus: PaymentStatus;
     onlinePaymentAmountInCents: number;
+    refundedAmountInCents: number;
     startAt: Date;
     cancelledAt: Date | null;
     cancelledBy: string | null;
@@ -78,20 +105,9 @@ export function deriveDepositNotice(
   },
   rules: ResolvedRules,
 ): DepositNotice | null {
-  if (
-    booking.status !== "CANCELLED" ||
-    booking.paymentStatus !== "PAID" ||
-    booking.onlinePaymentAmountInCents <= 0 ||
-    !booking.cancelledAt
-  ) {
-    return null;
+  if (booking.status !== "CANCELLED" || refundableBalanceInCents(booking) <= 0) return null;
+  if (classifyCancelledPayment(booking, booking.customerUserId, rules) === "owed") {
+    return "refund_pending";
   }
-  if (isCancelledByStaff(booking.cancelledBy, booking.customerUserId)) return "refund_pending";
-  if (booking.depositDecided) return null;
-  const check = checkCancellation(
-    { startAt: booking.startAt, priceInCents: 0, discountInCents: 0 },
-    rules,
-    booking.cancelledAt,
-  );
-  return check.allowed && check.lateCancellation ? "retained_decision" : null;
+  return booking.depositDecided ? null : "retained_decision";
 }
