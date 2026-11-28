@@ -85,6 +85,23 @@ function revalidateBookingCaches() {
   }
 }
 
+/**
+ * O insert perdeu a corrida pelo slot (booking_no_overlap). Nem sempre chega
+ * como violação da exclusion constraint: dois inserts concorrentes que se
+ * sobrepõem inserem as duas tuplas e cada um espera a transação do outro na
+ * checagem da constraint, e o Postgres aborta um com "deadlock detected"
+ * (40P01). O insert é uma transação de um comando só (set_config + insert),
+ * então o único ciclo possível é esse. Checagem estrutural do código
+ * (DriverAdapterError.cause), não instanceof, pelo mesmo motivo de
+ * claimStripeEvent.
+ */
+function isSlotConflictError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  if (/exclusion constraint/i.test(error.message)) return true;
+  const cause = (error as { cause?: { originalCode?: unknown; code?: unknown } }).cause;
+  return cause?.originalCode === "40P01" || cause?.code === "40P01";
+}
+
 /** Server-only booking boundary used by the public wizard and dashboard. */
 export async function createBooking(input: CreateBookingInput) {
   const organizationId = requireTenantId();
@@ -195,7 +212,7 @@ export async function createBooking(input: CreateBookingInput) {
     // duas requisições passarem por ela para o mesmo slot, a constraint GIST
     // do banco (booking_no_overlap) rejeita a segunda. Sem este catch, a
     // mensagem crua do Postgres vazaria pro cliente final.
-    if (error instanceof Error && /exclusion constraint/i.test(error.message)) {
+    if (isSlotConflictError(error)) {
       throw new Error(SLOT_TAKEN_MESSAGE);
     }
     throw error;
