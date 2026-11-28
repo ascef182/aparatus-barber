@@ -1,7 +1,10 @@
 import type { ResolvedRules } from "@/lib/rules/schemas";
 
 export type CancellationCheck =
-  | { allowed: true; feeInCents: number }
+  /** lateCancellation: now > freeUntil (exatamente no limite = false). É
+   * o que decide a retenção do sinal (lib/rules/policies/refund.ts), sem
+   * depender de a taxa ser > 0 (feeValue default é 0). */
+  | { allowed: true; feeInCents: number; lateCancellation: boolean }
   | { allowed: false; reason: "already_started" };
 
 /**
@@ -20,12 +23,14 @@ export function checkCancellation(
     booking.startAt.getTime() -
       rules.cancellation.freeUntilHoursBefore * 3_600_000,
   );
-  if (now <= freeUntil) return { allowed: true, feeInCents: 0 };
+  if (now <= freeUntil) {
+    return { allowed: true, feeInCents: 0, lateCancellation: false };
+  }
 
   const payable = Math.max(booking.priceInCents - booking.discountInCents, 0);
   const feeInCents =
     rules.cancellation.feeType === "PERCENT"
       ? Math.round((payable * Math.min(rules.cancellation.feeValue, 100)) / 100)
       : Math.min(rules.cancellation.feeValue, payable);
-  return { allowed: true, feeInCents };
+  return { allowed: true, feeInCents, lateCancellation: true };
 }

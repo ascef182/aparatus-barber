@@ -1,0 +1,107 @@
+import { describe, expect, test } from "vitest";
+import { calculateRefundInCents } from "@/lib/rules/policies/refund";
+import { checkCancellation } from "@/lib/rules/policies/cancellation";
+import { defaultRules } from "@/lib/rules/schemas";
+
+const paid = (overrides: Partial<Parameters<typeof calculateRefundInCents>[0]> = {}) => ({
+  onlinePaymentAmountInCents: 3000,
+  refundedAmountInCents: 0,
+  paymentStatus: "PAID" as const,
+  ...overrides,
+});
+
+describe("calculateRefundInCents", () => {
+  test("staff cancela reserva paga: devolve 100% do pago", () => {
+    expect(calculateRefundInCents(paid(), { cancelledByStaff: true, lateCancellation: false })).toBe(3000);
+  });
+
+  test("staff cancela mesmo dentro da janela: devolve 100%", () => {
+    expect(calculateRefundInCents(paid(), { cancelledByStaff: true, lateCancellation: true })).toBe(3000);
+  });
+
+  test("cliente cancela fora da janela: devolve 100%", () => {
+    expect(calculateRefundInCents(paid(), { cancelledByStaff: false, lateCancellation: false })).toBe(3000);
+  });
+
+  test("cliente cancela dentro da janela: sinal retido (0)", () => {
+    expect(calculateRefundInCents(paid(), { cancelledByStaff: false, lateCancellation: true })).toBe(0);
+  });
+
+  test.each(["NONE", "PENDING", "FAILED", "REFUNDED"] as const)(
+    "paymentStatus %s não reembolsa",
+    (paymentStatus) => {
+      expect(
+        calculateRefundInCents(paid({ paymentStatus }), { cancelledByStaff: true, lateCancellation: false }),
+      ).toBe(0);
+    },
+  );
+
+  test("já reembolsado 3000 de 3000: 0", () => {
+    expect(
+      calculateRefundInCents(
+        paid({ refundedAmountInCents: 3000, paymentStatus: "PARTIALLY_REFUNDED" }),
+        { cancelledByStaff: true, lateCancellation: false },
+      ),
+    ).toBe(0);
+  });
+
+  test("reembolsado parcial 1000 de 3000 por staff: devolve o saldo 2000", () => {
+    expect(
+      calculateRefundInCents(
+        paid({ refundedAmountInCents: 1000, paymentStatus: "PARTIALLY_REFUNDED" }),
+        { cancelledByStaff: true, lateCancellation: false },
+      ),
+    ).toBe(2000);
+  });
+
+  test("nunca negativo, mesmo com dado inconsistente", () => {
+    expect(
+      calculateRefundInCents(
+        paid({ refundedAmountInCents: 5000, paymentStatus: "PARTIALLY_REFUNDED" }),
+        { cancelledByStaff: true, lateCancellation: false },
+      ),
+    ).toBe(0);
+    expect(
+      calculateRefundInCents(paid({ onlinePaymentAmountInCents: -10 }), {
+        cancelledByStaff: true,
+        lateCancellation: false,
+      }),
+    ).toBe(0);
+  });
+
+  test("não muta o input", () => {
+    const booking = Object.freeze(paid());
+    const cancellation = Object.freeze({ cancelledByStaff: true, lateCancellation: false });
+    expect(() => calculateRefundInCents(booking, cancellation)).not.toThrow();
+  });
+});
+
+describe("checkCancellation.lateCancellation", () => {
+  const rules = defaultRules(); // freeUntilHoursBefore = 24
+  const now = new Date("2026-12-01T12:00:00Z");
+  const booking = (hoursAhead: number) => ({
+    startAt: new Date(now.getTime() + hoursAhead * 3_600_000),
+    priceInCents: 3000,
+    discountInCents: 0,
+  });
+
+  test("25h antes: lateCancellation false", () => {
+    const check = checkCancellation(booking(25), rules, now);
+    expect(check).toMatchObject({ allowed: true, lateCancellation: false });
+  });
+
+  test("23h antes: lateCancellation true", () => {
+    const check = checkCancellation(booking(23), rules, now);
+    expect(check).toMatchObject({ allowed: true, lateCancellation: true });
+  });
+
+  test("exatamente no limite (24h): lateCancellation false", () => {
+    expect(rules.cancellation.freeUntilHoursBefore).toBe(24);
+    const check = checkCancellation(booking(24), rules, now);
+    expect(check).toMatchObject({ allowed: true, lateCancellation: false, feeInCents: 0 });
+  });
+
+  test("já iniciado continua bloqueado", () => {
+    expect(checkCancellation(booking(0), rules, now)).toEqual({ allowed: false, reason: "already_started" });
+  });
+});
