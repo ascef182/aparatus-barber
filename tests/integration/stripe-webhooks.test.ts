@@ -35,7 +35,8 @@ function subscriptionEvent(
   id: string,
   organizationId: string,
   status: string,
-  plan = "GROWTH",
+  // Plano vendável: o webhook só grava planos de SELLABLE_PLANS (F8).
+  plan = "EQUIPE",
 ) {
   return {
     id,
@@ -132,7 +133,7 @@ describe("webhook de billing SaaS", () => {
     const reloaded = await prisma.organization.findUniqueOrThrow({
       where: { id: org.id },
     });
-    expect(reloaded.subscriptionPlan).toBe("GROWTH");
+    expect(reloaded.subscriptionPlan).toBe("EQUIPE");
     expect(reloaded.subscriptionStatus).toBe("ACTIVE");
     const auditLog = await runWithPlatformScope(() =>
       db.auditLog.findFirst({

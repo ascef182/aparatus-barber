@@ -138,7 +138,8 @@ export function setConnectAccountCapabilities(
 export const GRACE_PERIOD_DAYS = 7;
 
 export type SubscriptionUpdate = {
-  plan: SubscriptionPlan;
+  /** undefined = não mexer no plano atual (ex.: metadata inválido). */
+  plan: SubscriptionPlan | undefined;
   stripeSubscriptionId: string;
   status: SubscriptionStatus;
   currentPeriodEnd: Date;

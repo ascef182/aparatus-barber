@@ -278,3 +278,68 @@ describe("webhook past_due", () => {
     expect(audit).not.toBeNull();
   });
 });
+
+/** Assina e entrega um customer.subscription.updated para hookOrg. */
+async function sendSubscriptionUpdated(status: string, plan: string | undefined) {
+  const body = JSON.stringify({
+    id: `evt_${randomUUID()}`,
+    type: "customer.subscription.updated",
+    data: {
+      object: {
+        id: `sub_hook_${suffix}`,
+        status,
+        metadata: { organizationId: hookOrg.id, ...(plan === undefined ? {} : { plan }) },
+        items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 30 * 86400 }] },
+      },
+    },
+  });
+  const signature = getStripe().webhooks.generateTestHeaderString({ payload: body, secret: BILLING_SECRET });
+  return billingWebhook(
+    new Request("http://localhost/api/stripe/billing/webhook", {
+      method: "POST",
+      body,
+      headers: { "stripe-signature": signature },
+    }),
+  );
+}
+const hookOrgRow = () => prisma.organization.findUniqueOrThrow({ where: { id: hookOrg.id } });
+
+describe("carência não reinicia a cada update", () => {
+  test("PAST_DUE repetido mantém o prazo; sair de PAST_DUE limpa; voltar abre prazo novo", async () => {
+    const fixed = new Date(Date.now() + 2 * DAY_MS);
+    await prisma.organization.update({
+      where: { id: hookOrg.id },
+      data: { subscriptionStatus: "PAST_DUE", gracePeriodEndsAt: fixed },
+    });
+    expect((await sendSubscriptionUpdated("past_due", "EQUIPE")).status).toBe(200);
+    expect((await hookOrgRow()).gracePeriodEndsAt?.getTime()).toBe(fixed.getTime());
+
+    expect((await sendSubscriptionUpdated("active", "EQUIPE")).status).toBe(200);
+    expect((await hookOrgRow()).gracePeriodEndsAt).toBeNull();
+
+    const before = Date.now();
+    await sendSubscriptionUpdated("past_due", "EQUIPE");
+    const grace = (await hookOrgRow()).gracePeriodEndsAt!.getTime();
+    expect(grace).toBeGreaterThanOrEqual(before + GRACE_PERIOD_DAYS * DAY_MS - 60_000);
+  });
+});
+
+describe("metadata.plan validado", () => {
+  test("plano vendável é gravado", async () => {
+    await sendSubscriptionUpdated("active", "SOLO");
+    expect((await hookOrgRow()).subscriptionPlan).toBe("SOLO");
+  });
+
+  test.each([
+    ["fora do enum", "ENTERPRISE"],
+    ["legado (não vendável)", "PRO"],
+    ["ausente", undefined],
+  ])("plano %s não é gravado; o resto do update aplica e responde 200", async (_label, plan) => {
+    await sendSubscriptionUpdated("active", "EQUIPE");
+    const response = await sendSubscriptionUpdated("past_due", plan);
+    expect(response.status).toBe(200);
+    const row = await hookOrgRow();
+    expect(row.subscriptionPlan).toBe("EQUIPE");
+    expect(row.subscriptionStatus).toBe("PAST_DUE");
+  });
+});
