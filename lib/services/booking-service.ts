@@ -226,7 +226,11 @@ export async function createBooking(input: CreateBookingInput) {
  * (checagem de posse do cliente, ou RBAC de staff + assertOwnBookingAccess).
  * Não chame direto a partir de uma nova action voltada ao cliente final; use
  * cancelBookingForCustomer, que faz a checagem de posse aqui mesmo. */
-export async function cancelBooking(id: string, cancelledBy?: string) {
+export async function cancelBooking(
+  id: string,
+  cancelledBy?: string,
+  cancellationReason?: string,
+) {
   const [existing, rules] = await Promise.all([
     db.booking.findUniqueOrThrow({ where: { id } }),
     getResolvedRules(),
@@ -248,6 +252,7 @@ export async function cancelBooking(id: string, cancelledBy?: string) {
       status: "CANCELLED",
       cancelledAt: now,
       cancelledBy,
+      cancellationReason,
       cancellationFeeInCents: check.feeInCents,
     },
   });
