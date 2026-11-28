@@ -386,7 +386,16 @@
         "creating": "Creating…",
         "created": "Booking created.",
         "createError": "Could not create the booking."
-      }
+      },
+      "refundDeposit": "Refund deposit",
+      "keepDeposit": "Keep deposit",
+      "refundDialogTitle": "Refund the deposit to the customer?",
+      "refundDialogBody": "The deposit will be returned to the customer through the original payment. This cannot be undone.",
+      "keepDialogTitle": "Keep the deposit?",
+      "keepDialogBody": "The barbershop will keep the deposit for the reserved slot. The decision is recorded.",
+      "cancel": "Back",
+      "depositRefunded": "Deposit refunded.",
+      "depositKept": "Decision recorded: the barbershop kept the deposit."
     },
     "overview": {
       "businessPulse": "Business pulse",
@@ -894,7 +903,10 @@
     "referencePhotosLabel": "Reference photos (optional)",
     "referencePhotosHint": "Want a haircut like a photo you have? Attach up to 3 images.",
     "referencePhotoRemove": "Remove photo",
-    "referencePhotoUploadError": "Your booking is confirmed, but we couldn't upload one or more photos. Try attaching them again later."
+    "referencePhotoUploadError": "Your booking is confirmed, but we couldn't upload one or more photos. Try attaching them again later.",
+    "refundPolicy": "Cancel up to {hours}h before and your deposit comes back to you. After that, the barbershop may keep the deposit for the reserved slot. If the barbershop cancels, you get your deposit back.",
+    "depositRetained": "Deposit held: decide",
+    "refundPending": "Refund pending"
   },
   "landing": {
     "nav": {

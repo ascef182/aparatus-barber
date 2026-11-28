@@ -44,12 +44,15 @@ export function ServiceItem({
   organizationName,
   locale,
   customerName,
+  refundPolicyHours,
 }: {
   service: Service;
   eligibleStaff: Staff[];
   organizationName: string;
   locale: Locale;
   customerName: string | null;
+  /** Janela grátis de cancelamento (regras do tenant), exibida antes de pagar. */
+  refundPolicyHours: number;
 }) {
   const t = useTranslations("booking");
   const [open, setOpen] = useState(false);
@@ -565,6 +568,8 @@ export function ServiceItem({
                 </div>
               </div>
             </div>
+
+            <p className="px-5 text-xs text-muted-foreground">{t("refundPolicy", { hours: refundPolicyHours })}</p>
 
             <div className="px-5 pb-6">
               <Button

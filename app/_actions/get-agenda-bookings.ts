@@ -4,6 +4,7 @@ import { staffActionClient } from "@/lib/safe-action";
 import { db } from "@/lib/db";
 import { resolveOwnStaffBookingFilter } from "@/lib/authz";
 import { z } from "zod";
+import { loadDepositNotices } from "@/lib/services/agenda-deposit-service";
 
 /** Reservas da janela visível da agenda — com filtro de data (a query antiga
  * embutida em agenda/page.tsx trazia TODAS as reservas já criadas, sem
@@ -25,6 +26,7 @@ export const getAgendaBookings = staffActionClient({ booking: ["read_own"] })
       include: { customer: true, service: true, staff: true, attachments: true },
       orderBy: { startAt: "asc" },
     });
+    const notices = await loadDepositNotices(bookings);
     return bookings.map((booking) => ({
       id: booking.id,
       startAt: booking.startAt.toISOString(),
@@ -38,5 +40,6 @@ export const getAgendaBookings = staffActionClient({ booking: ["read_own"] })
       priceInCents: booking.priceInCents,
       discountInCents: booking.discountInCents,
       referencePhotoUrls: booking.attachments.map((attachment) => attachment.url),
+      depositNotice: notices.get(booking.id) ?? null,
     }));
   });

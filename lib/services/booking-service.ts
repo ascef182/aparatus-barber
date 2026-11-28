@@ -5,6 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { sanitizeError } from "@/lib/error-sanitizer";
 import {
   calculateRefundInCents,
+  isCancelledByStaff,
   refundableBalanceInCents,
 } from "@/lib/rules/policies/refund";
 import {
@@ -316,16 +317,6 @@ export async function cancelBookingForCustomer(
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
   assertOwned(booking, "customerId", expectedCustomerId, "Reserva não encontrada.");
   return cancelBooking(bookingId, cancelledByUserId);
-}
-
-/** Cancelado pela barbearia = quem cancelou existe e não é o usuário do
- * próprio Customer. Sem cancelledBy (ex.: chamada interna) conta como
- * cliente, o caso mais restritivo para o reembolso automático. */
-function isCancelledByStaff(
-  cancelledBy: string | null | undefined,
-  customerUserId: string | null | undefined,
-) {
-  return Boolean(cancelledBy) && cancelledBy !== customerUserId;
 }
 
 /** Erro de negócio do reembolso, com mensagem segura para exibir. */

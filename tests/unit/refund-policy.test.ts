@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { calculateRefundInCents } from "@/lib/rules/policies/refund";
+import {
+  calculateRefundInCents,
+  deriveDepositNotice,
+  describeRefundPolicy,
+} from "@/lib/rules/policies/refund";
 import { checkCancellation } from "@/lib/rules/policies/cancellation";
 import { defaultRules } from "@/lib/rules/schemas";
 
@@ -103,5 +107,60 @@ describe("checkCancellation.lateCancellation", () => {
 
   test("já iniciado continua bloqueado", () => {
     expect(checkCancellation(booking(0), rules, now)).toEqual({ allowed: false, reason: "already_started" });
+  });
+});
+
+describe("describeRefundPolicy", () => {
+  test("expõe a janela grátis das regras, sem strings", () => {
+    const rules = defaultRules();
+    expect(describeRefundPolicy(rules)).toEqual({
+      freeUntilHoursBefore: rules.cancellation.freeUntilHoursBefore,
+    });
+    const custom = { ...rules, cancellation: { ...rules.cancellation, freeUntilHoursBefore: 48 } };
+    expect(describeRefundPolicy(custom)).toEqual({ freeUntilHoursBefore: 48 });
+  });
+});
+
+describe("deriveDepositNotice", () => {
+  const rules = defaultRules(); // janela grátis: 24h
+  const startAt = new Date("2026-12-10T15:00:00Z");
+  const base = {
+    status: "CANCELLED" as const,
+    paymentStatus: "PAID" as const,
+    onlinePaymentAmountInCents: 3000,
+    startAt,
+    cancelledAt: new Date("2026-12-10T10:00:00Z"), // 5h antes: tardio
+    cancelledBy: "customer-user",
+    customerUserId: "customer-user",
+    depositDecided: false,
+  };
+
+  test("cliente cancelou tarde e segue PAID: sinal retido, decidir", () => {
+    expect(deriveDepositNotice(base, rules)).toBe("retained_decision");
+  });
+
+  test("cliente cancelou dentro da janela grátis: sem aviso", () => {
+    const early = { ...base, cancelledAt: new Date("2026-12-08T10:00:00Z") };
+    expect(deriveDepositNotice(early, rules)).toBeNull();
+  });
+
+  test("dono já decidiu ficar com o sinal: some o aviso", () => {
+    expect(deriveDepositNotice({ ...base, depositDecided: true }, rules)).toBeNull();
+  });
+
+  test("barbearia cancelou e o dinheiro ainda está PAID: reembolso pendente", () => {
+    expect(deriveDepositNotice({ ...base, cancelledBy: "staff-user" }, rules)).toBe("refund_pending");
+  });
+
+  test("barbearia cancelou e já reembolsou: sem aviso", () => {
+    expect(
+      deriveDepositNotice({ ...base, cancelledBy: "staff-user", paymentStatus: "REFUNDED" }, rules),
+    ).toBeNull();
+  });
+
+  test("sem pagamento online ou não cancelada: sem aviso", () => {
+    expect(deriveDepositNotice({ ...base, onlinePaymentAmountInCents: 0 }, rules)).toBeNull();
+    expect(deriveDepositNotice({ ...base, status: "CONFIRMED" as const }, rules)).toBeNull();
+    expect(deriveDepositNotice({ ...base, paymentStatus: "NONE" as const }, rules)).toBeNull();
   });
 });

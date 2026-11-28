@@ -386,7 +386,16 @@
         "creating": "Criando…",
         "created": "Reserva criada.",
         "createError": "Não foi possível criar a reserva."
-      }
+      },
+      "refundDeposit": "Devolver sinal",
+      "keepDeposit": "Ficar com o sinal",
+      "refundDialogTitle": "Devolver o sinal ao cliente?",
+      "refundDialogBody": "O valor do sinal será devolvido ao cliente pelo pagamento original. Esta ação não pode ser desfeita.",
+      "keepDialogTitle": "Ficar com o sinal?",
+      "keepDialogBody": "A barbearia ficará com o sinal pela vaga reservada. A decisão fica registrada.",
+      "cancel": "Voltar",
+      "depositRefunded": "Sinal devolvido.",
+      "depositKept": "Decisão registrada: a barbearia ficou com o sinal."
     },
     "overview": {
       "businessPulse": "Pulso do negócio",
@@ -894,7 +903,10 @@
     "referencePhotosLabel": "Fotos de referência (opcional)",
     "referencePhotosHint": "Quer um corte parecido com alguma foto? Anexe até 3 imagens.",
     "referencePhotoRemove": "Remover foto",
-    "referencePhotoUploadError": "Sua reserva foi confirmada, mas não conseguimos enviar uma ou mais fotos. Tente anexar de novo mais tarde."
+    "referencePhotoUploadError": "Sua reserva foi confirmada, mas não conseguimos enviar uma ou mais fotos. Tente anexar de novo mais tarde.",
+    "refundPolicy": "Cancele até {hours}h antes e o sinal volta para você. Depois disso, a barbearia pode ficar com o sinal pela vaga reservada. Se a barbearia cancelar, você recebe o sinal de volta.",
+    "depositRetained": "Sinal retido: decidir",
+    "refundPending": "Reembolso pendente"
   },
   "landing": {
     "nav": {

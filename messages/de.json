@@ -386,7 +386,16 @@
         "creating": "Wird erstellt…",
         "created": "Buchung erstellt.",
         "createError": "Buchung konnte nicht erstellt werden."
-      }
+      },
+      "refundDeposit": "Anzahlung erstatten",
+      "keepDeposit": "Anzahlung behalten",
+      "refundDialogTitle": "Anzahlung an den Kunden erstatten?",
+      "refundDialogBody": "Die Anzahlung wird über die ursprüngliche Zahlung an den Kunden zurückgezahlt. Das kann nicht rückgängig gemacht werden.",
+      "keepDialogTitle": "Anzahlung behalten?",
+      "keepDialogBody": "Der Barbershop behält die Anzahlung für den reservierten Termin. Die Entscheidung wird protokolliert.",
+      "cancel": "Zurück",
+      "depositRefunded": "Anzahlung erstattet.",
+      "depositKept": "Entscheidung protokolliert: Der Barbershop hat die Anzahlung behalten."
     },
     "overview": {
       "businessPulse": "Geschäftsüberblick",
@@ -894,7 +903,10 @@
     "referencePhotosLabel": "Referenzfotos (optional)",
     "referencePhotosHint": "Möchten Sie einen Haarschnitt wie auf einem Foto? Fügen Sie bis zu 3 Bilder hinzu.",
     "referencePhotoRemove": "Foto entfernen",
-    "referencePhotoUploadError": "Ihre Buchung ist bestätigt, aber ein oder mehrere Fotos konnten nicht hochgeladen werden. Versuchen Sie es später erneut."
+    "referencePhotoUploadError": "Ihre Buchung ist bestätigt, aber ein oder mehrere Fotos konnten nicht hochgeladen werden. Versuchen Sie es später erneut.",
+    "refundPolicy": "Storniere bis {hours} Std. vorher und deine Anzahlung kommt zu dir zurück. Danach darf der Barbershop die Anzahlung für den reservierten Termin behalten. Wenn der Barbershop storniert, erhältst du die Anzahlung zurück.",
+    "depositRetained": "Anzahlung einbehalten: entscheiden",
+    "refundPending": "Erstattung ausstehend"
   },
   "landing": {
     "nav": {

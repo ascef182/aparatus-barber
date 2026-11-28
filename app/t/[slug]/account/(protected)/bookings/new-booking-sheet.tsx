@@ -23,8 +23,9 @@ type Staff = { id: string; displayName: string; serviceIds: string[] };
 /** Reserva pelo cliente já logado na área de conta — identidade vem da
  * sessão (createCustomerBooking usa customerActionClient), então não há
  * passo de nome/e-mail/telefone como no wizard público. */
-export function NewCustomerBookingSheet({ services, staff }: { services: Service[]; staff: Staff[] }) {
+export function NewCustomerBookingSheet({ services, staff, refundPolicyHours }: { services: Service[]; staff: Staff[]; refundPolicyHours: number }) {
   const t = useTranslations("account.bookings.newBooking");
+  const tBooking = useTranslations("booking");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [serviceId, setServiceId] = useState("");
@@ -179,6 +180,8 @@ export function NewCustomerBookingSheet({ services, staff }: { services: Service
               )}
             </>
           )}
+
+          <p className="px-5 text-xs text-muted-foreground">{tBooking("refundPolicy", { hours: refundPolicyHours })}</p>
 
           <div className="px-5 pb-6">
             <Button className="w-full rounded-full" disabled={!slot || booking.isPending || checkout.isPending} onClick={handleConfirm}>
