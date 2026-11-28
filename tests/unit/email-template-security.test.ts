@@ -46,6 +46,7 @@ describe("transactional email rendering", () => {
       {
         id: "b1",
         status: "CONFIRMED",
+        rescheduleCount: 1,
         startAt: new Date("2026-08-10T09:00:00.000Z"),
         endAt: new Date("2026-08-10T09:30:00.000Z"),
         customer: { email: "c@example.com", locale: "pt" },

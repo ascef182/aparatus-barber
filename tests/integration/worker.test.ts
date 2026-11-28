@@ -16,6 +16,7 @@ function booking(
   return {
     id: "b1",
     status: "CONFIRMED",
+    rescheduleCount: 0,
     startAt: new Date("2026-08-10T09:00:00.000Z"),
     endAt: new Date("2026-08-10T09:30:00.000Z"),
     customer: { email: "cliente@example.com", locale: "pt" },
@@ -186,6 +187,22 @@ describe("remarcação: jobs por revisão e e-mail rescheduled", () => {
     const current = buildNotificationEmail(
       { bookingId: "b1", type: "reminder", revision: 1, startAt: startAt.toISOString() },
       booking({ startAt }),
+    );
+    expect(current).not.toBeNull();
+  });
+
+  test("A->B->A: lembrete de revisão antiga é descartado mesmo com o startAt batendo", () => {
+    // r0 era 09:00, remarcou para 10:00 (r1) e de volta para 09:00 (r2). Se a
+    // remoção do job r0 falhou, ele ainda está na fila com startAt 09:00.
+    const back = booking({ startAt, rescheduleCount: 2 });
+    const stale = buildNotificationEmail(
+      { bookingId: "b1", type: "reminder", revision: 0, startAt: startAt.toISOString() },
+      back,
+    );
+    expect(stale).toBeNull();
+    const current = buildNotificationEmail(
+      { bookingId: "b1", type: "reminder", revision: 2, startAt: startAt.toISOString() },
+      back,
     );
     expect(current).not.toBeNull();
   });

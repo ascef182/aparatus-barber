@@ -1,7 +1,7 @@
 import { addMinutes } from "date-fns";
 import * as Sentry from "@sentry/nextjs";
 import { sanitizeError } from "@/lib/error-sanitizer";
-import { db } from "@/lib/db";
+import { db, runInTenantTransaction } from "@/lib/db";
 import { getAvailableSlots } from "@/lib/scheduling/availability";
 import { requireTenantId } from "@/lib/tenant-context";
 import { getOrganizationById } from "@/lib/services/organization-service";
@@ -65,7 +65,10 @@ export type RescheduleBookingInput = {
  *   a autoridade contra sobreposição com OUTRA reserva (isSlotConflictError).
  * - originalStartAt é write-once (só na primeira remarcação).
  * - Pagamento fica como está: sem reembolso, sem taxa, sem nova cobrança.
- * - Depois de gravar, nada derruba a remarcação: lembrete, aviso e lista de
+ * - Atômico: update guardado, releitura e audit BOOKING_RESCHEDULED rodam na
+ *   mesma transação. Falha em qualquer um desfaz a remarcação inteira; não
+ *   existe remarcação gravada que responda erro ao usuário.
+ * - Depois do commit, nada derruba a remarcação: lembrete, aviso e lista de
  *   espera são best-effort (log + Sentry).
  */
 export async function rescheduleBooking(input: RescheduleBookingInput): Promise<Booking> {
@@ -99,29 +102,43 @@ export async function rescheduleBooking(input: RescheduleBookingInput): Promise<
   const { service } = existing;
   const totalMinutes =
     service.bufferBeforeMinutes + service.durationMinutes + service.bufferAfterMinutes;
-  let count: number;
+  let booking: Booking;
   try {
-    ({ count } = await db.booking.updateMany({
-      where: {
-        id: existing.id,
-        status: existing.status,
-        startAt: existing.startAt,
-        rescheduleCount: existing.rescheduleCount,
-      },
-      data: {
-        startAt: input.newStartAt,
-        endAt: addMinutes(input.newStartAt, totalMinutes),
-        rescheduleCount: { increment: 1 },
-        ...(existing.originalStartAt ? {} : { originalStartAt: existing.startAt }),
-      },
-    }));
+    booking = await runInTenantTransaction(async (tx) => {
+      const { count } = await tx.booking.updateMany({
+        where: {
+          id: existing.id,
+          status: existing.status,
+          startAt: existing.startAt,
+          rescheduleCount: existing.rescheduleCount,
+        },
+        data: {
+          startAt: input.newStartAt,
+          endAt: addMinutes(input.newStartAt, totalMinutes),
+          rescheduleCount: { increment: 1 },
+          ...(existing.originalStartAt ? {} : { originalStartAt: existing.startAt }),
+        },
+      });
+      if (!count) throw new BookingRescheduleError(SLOT_TAKEN_MESSAGE);
+      const updated = await tx.booking.findUniqueOrThrow({ where: { id: existing.id } });
+      await logAuditEvent(
+        {
+          entity: "Booking",
+          action: "BOOKING_RESCHEDULED",
+          entityId: updated.id,
+          actorId: input.actorUserId,
+          organizationId,
+          metadata: { from: existing.startAt.toISOString(), to: updated.startAt.toISOString() },
+        },
+        tx,
+      );
+      return updated;
+    });
   } catch (error) {
     if (isSlotConflictError(error)) throw new BookingRescheduleError(SLOT_TAKEN_MESSAGE);
     throw error;
   }
-  if (!count) throw new BookingRescheduleError(SLOT_TAKEN_MESSAGE);
 
-  const booking = await db.booking.findUniqueOrThrow({ where: { id: existing.id } });
   const log = logger({ organizationId, bookingId: booking.id });
   const sideEffect = async (step: string, fn: () => Promise<unknown>) => {
     try {
@@ -169,14 +186,6 @@ export async function rescheduleBooking(input: RescheduleBookingInput): Promise<
   }
 
   log.info({ actor: input.actor, rescheduleCount: booking.rescheduleCount }, "booking.rescheduled");
-  await logAuditEvent({
-    entity: "Booking",
-    action: "BOOKING_RESCHEDULED",
-    entityId: booking.id,
-    actorId: input.actorUserId,
-    organizationId,
-    metadata: { from: existing.startAt.toISOString(), to: booking.startAt.toISOString() },
-  });
   revalidateBookingCaches();
   return booking;
 }

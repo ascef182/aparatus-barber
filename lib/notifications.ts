@@ -98,6 +98,7 @@ export async function scheduleStaleHoldSweep() {
 export type NotificationBooking = {
   id: string;
   status: string;
+  rescheduleCount: number;
   startAt: Date;
   endAt: Date;
   customer: { email: string | null; locale: string | null };
@@ -292,6 +293,11 @@ export function buildNotificationEmail(
   if (!booking.customer.email) return null;
   // Job de um horário que não vale mais (reserva remarcada depois do enqueue).
   if (job.startAt && booking.startAt.toISOString() !== job.startAt) return null;
+  // Lembrete de revisão antiga: cobre A->B->A, em que o startAt volta a bater
+  // mas o job r0 não foi removido da fila (remoção é best-effort).
+  if (job.type === "reminder" && job.revision !== undefined && job.revision < booking.rescheduleCount) {
+    return null;
+  }
   if (
     (job.type === "reminder" || job.type === "confirmation" || job.type === "rescheduled") &&
     booking.status !== "CONFIRMED"

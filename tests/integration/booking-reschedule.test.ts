@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
       barrier = b;
     },
     waitlistFails: false,
+    rescheduleAuditFails: false,
   };
 });
 
@@ -59,6 +60,18 @@ vi.mock("@/lib/scheduling/availability", async (importOriginal) => {
         await barrier.promise;
       }
       return slots;
+    },
+  };
+});
+vi.mock("@/lib/services/audit-service", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/lib/services/audit-service")>();
+  return {
+    ...mod,
+    logAuditEvent: async (...args: Parameters<typeof mod.logAuditEvent>) => {
+      if (mocks.rescheduleAuditFails && args[0].action === "BOOKING_RESCHEDULED") {
+        throw new Error("audit insert failed");
+      }
+      return mod.logAuditEvent(...args);
     },
   };
 });
@@ -252,8 +265,34 @@ beforeEach(() => {
   mocks.jobs.clear();
   mocks.setBarrier(null);
   mocks.waitlistFails = false;
+  mocks.rescheduleAuditFails = false;
 });
 afterEach(() => vi.clearAllMocks());
+
+describe("rescheduleBooking: atomicidade", () => {
+  test("audit falha: a remarcação inteira é desfeita (nada gravado que responda erro)", async () => {
+    const booking = await seedBooking({ startAt: at(6) });
+    mocks.rescheduleAuditFails = true;
+    await expect(reschedule(booking.id, at(6, 45, NEXT_MONDAY))).rejects.toThrow("audit insert failed");
+    const after = await getBooking(booking.id);
+    expect(after.startAt).toEqual(booking.startAt);
+    expect(after.rescheduleCount).toBe(0);
+    expect(after.originalStartAt).toBeNull();
+    expect(jobsFor(booking.id)).toHaveLength(0);
+  });
+
+  test("audit ok: grava a remarcação e o BOOKING_RESCHEDULED juntos, com org e ator", async () => {
+    const booking = await seedBooking({ startAt: at(5) });
+    const moved = await reschedule(booking.id, at(5, 45, NEXT_MONDAY));
+    expect(moved.rescheduleCount).toBe(1);
+    const audits = await runWithPlatformScope(() =>
+      db.auditLog.findMany({ where: { action: "BOOKING_RESCHEDULED", entityId: booking.id } }),
+    );
+    expect(audits).toHaveLength(1);
+    expect(audits[0].organizationId).toBe(org.id);
+    expect(audits[0].actorId).toBe(staffUserId);
+  });
+});
 
 describe("rescheduleBooking", () => {
   test("move a reserva para um slot livre: startAt/endAt com buffers, contador, originalStartAt, notificação e audit", async () => {
