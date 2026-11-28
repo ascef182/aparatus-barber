@@ -60,7 +60,12 @@ export const authActionClient = actionClient.use(async ({ next }) => {
  * limitado por IP+tenant — protege o wizard público de agendamento (e o
  * checkout que ele dispara) contra abuso de criação de holds.
  */
-export const publicTenantActionClient = actionClient.use(async ({ next }) => {
+/**
+ * Organização do HOST (subdomínio), nunca de input, aberta ao público
+ * final: recusa org inexistente, SUSPENDED/CHURNED e trial grátis vencido.
+ * Compartilhado pelo wizard público e pela área de conta do cliente.
+ */
+async function resolveCustomerFacingOrganization() {
   const slug = resolveTenantSlug((await headers()).get("host"));
   if (!slug) throw new ActionError("Tenant não identificado.");
   const organization = await getOrganizationBySlug(slug);
@@ -72,6 +77,11 @@ export const publicTenantActionClient = actionClient.use(async ({ next }) => {
   ) {
     throw new ActionError("Organização indisponível.");
   }
+  return organization;
+}
+
+export const publicTenantActionClient = actionClient.use(async ({ next }) => {
+  const organization = await resolveCustomerFacingOrganization();
   const ip = await getClientIp();
   const { allowed } = await checkRateLimit(
     `public-tenant-action:${ip}:${organization.id}`,
@@ -181,23 +191,52 @@ export function staffWriteActionClient(permission: PermissionCheck) {
 }
 
 /**
- * Cliente para a área de conta do cliente final ({slug}.{root}/account) —
- * sessão obrigatória + tenant do host (igual tenantActionClient), mas SEM
- * checar RBAC de staff: a identidade aqui é um Customer, não um Member. O
- * Customer é resolvido/criado a partir do próprio usuário da sessão via
- * findOrCreateCustomerForUser — nunca por e-mail ou id vindo do input, o
- * que reabriria o mesmo risco de spoofing que findOrCreateGuestCustomer
- * evita no wizard público (ver lib/services/customer-service.ts).
+ * Cliente para a área de conta do cliente final ({slug}.{root}/account).
+ * A identidade aqui é um Customer, não um Member: o cadastro do cliente
+ * (app/t/[slug]/account/sign-in) é um signUp puro do Better Auth, e Member
+ * só nasce em createOrganization (owner) ou acceptInvitation (staff). Por
+ * isso este client compõe sobre authActionClient, e NÃO sobre
+ * tenantActionClient (que exige Member e recusaria todo cliente real).
+ *
+ * Segurança:
+ * - Sessão obrigatória (authActionClient).
+ * - Tenant SEMPRE do host, nunca do input, com o mesmo gate de
+ *   disponibilidade do wizard público (resolveCustomerFacingOrganization).
+ * - O User é global e pode ser cliente de qualquer org (um Customer por
+ *   org). O risco de session fixation que justifica a checagem de
+ *   membership no staff (sessão de A usada no subdomínio de B virar acesso
+ *   ao dashboard de B) não existe aqui: entrar pelo host de B só resolve o
+ *   Customer DESTE usuário em B, e todo acesso a dado é filtrado por esse
+ *   customerId (assertOwned / where: { customerId }). Nada de staff é
+ *   alcançável: staffActionClient/tenantActionClient seguem exigindo Member.
+ * - O Customer vem de findOrCreateCustomerForUser com o usuário da sessão,
+ *   nunca por e-mail ou id do input (mesmo risco de spoofing que
+ *   findOrCreateGuestCustomer evita, ver lib/services/customer-service.ts).
+ * - Sem o gate de Member, qualquer usuário logado alcança esta superfície
+ *   em qualquer tenant: rate limit por usuário+org, folgado para uso
+ *   normal, contém abuso (cada chamada pode criar um Customer).
  */
-export const customerActionClient = tenantActionClient.use(
+export const customerActionClient = authActionClient.use(
   async ({ next, ctx }) => {
-    const customer = await findOrCreateCustomerForUser({
-      id: ctx.user.id,
-      name: ctx.user.name,
-      email: ctx.user.email,
-      emailVerified: ctx.user.emailVerified,
+    const organization = await resolveCustomerFacingOrganization();
+    const { allowed } = await checkRateLimit(
+      `customer-action:${ctx.user.id}:${organization.id}`,
+      { windowSeconds: 60, max: 120 },
+    );
+    if (!allowed) {
+      throw new ActionError(
+        "Muitas tentativas. Aguarde um minuto e tente novamente.",
+      );
+    }
+    return runWithTenant(organization.id, async () => {
+      const customer = await findOrCreateCustomerForUser({
+        id: ctx.user.id,
+        name: ctx.user.name,
+        email: ctx.user.email,
+        emailVerified: ctx.user.emailVerified,
+      });
+      return next({ ctx: { organization, customer } });
     });
-    return next({ ctx: { customer } });
   },
 );
 

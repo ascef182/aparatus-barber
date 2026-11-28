@@ -128,14 +128,10 @@ beforeAll(async () => {
   await prisma.user.createMany({
     data: Object.values(users).map((id) => ({ id, name: "U", email: `${id}@example.com`, emailVerified: true })),
   });
-  // tenantActionClient exige membership na org do host, inclusive para o
-  // customerActionClient (cliente final); o papel não importa para ele.
+  // Clientes finais (customerA/B/Y, rateLimited) NÃO têm Member, como na
+  // vida real: o customerActionClient não depende de membership. Só staff.
   await prisma.member.createMany({
     data: [
-      { id: randomUUID(), organizationId: orgX.id, userId: users.customerA, role: "professional" },
-      { id: randomUUID(), organizationId: orgX.id, userId: users.customerB, role: "professional" },
-      { id: randomUUID(), organizationId: orgX.id, userId: users.rateLimited, role: "professional" },
-      { id: randomUUID(), organizationId: orgY.id, userId: users.customerY, role: "professional" },
       { id: randomUUID(), organizationId: orgX.id, userId: users.owner, role: "owner" },
       { id: proAMemberId, organizationId: orgX.id, userId: users.proA, role: "professional" },
       { id: proBMemberId, organizationId: orgX.id, userId: users.proB, role: "professional" },
@@ -268,6 +264,21 @@ describe("A01: IDOR na remarcação", () => {
     expect((await getBooking(ids.bookingStaffB)).rescheduleCount).toBe(0);
   });
 
+  test("Member de staff não ganha atalho pelo fluxo de cliente (rescheduleMyBooking)", async () => {
+    // proA atende bookingStaffA, mas não é o Customer dela: pela porta do
+    // cliente, ser Member não conta, só a posse do Customer da sessão.
+    const before = await getBooking(ids.bookingStaffA);
+    as(users.proA);
+    const result = await rescheduleMyBooking({ bookingId: ids.bookingStaffA, newStartAt: slot(16).toISOString() });
+    expect(result.serverError).toBe(NOT_FOUND);
+    as(users.owner);
+    const fromOwner = await rescheduleMyBooking({ bookingId: ids.bookingStaffA, newStartAt: slot(16).toISOString() });
+    expect(fromOwner.serverError).toBe(NOT_FOUND);
+    const after = await getBooking(ids.bookingStaffA);
+    expect(after.startAt).toEqual(before.startAt);
+    expect(after.rescheduleCount).toBe(0);
+  });
+
   test("controle positivo: cliente remarca a própria reserva e o profissional a dele", async () => {
     as(users.customerA);
     const own = await rescheduleMyBooking({ bookingId: ids.bookingA, newStartAt: slot(16).toISOString() });
@@ -304,7 +315,11 @@ describe("A03: validação de input", () => {
     as(users.owner);
     const staff = await rescheduleBookingAsStaff(input as never);
     expect(staff.validationErrors).toBeDefined();
-    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    // O único rate limit permitido antes da validação é o gate genérico do
+    // customerActionClient (middleware roda antes do inputSchema); o de
+    // remarcação, ou qualquer outro, não pode ser consumido por input inválido.
+    const keys = mocks.checkRateLimit.mock.calls.map(([key]) => String(key));
+    expect(keys.filter((key) => !key.startsWith("customer-action:"))).toEqual([]);
     const after = await getBooking(ids.bookingB);
     expect(after.startAt).toEqual(before.startAt);
     expect(after.rescheduleCount).toBe(before.rescheduleCount);
