@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
+import { deleteRefundClaimsForOrgs } from "../helpers/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -207,7 +208,7 @@ afterAll(async () => {
   try {
     await owner.tenantSettings.deleteMany({ where: { organizationId: { in: orgIds } } });
     await owner.auditLog.deleteMany({ where: { organizationId: { in: orgIds } } });
-    await owner.stripeEvent.deleteMany({ where: { id: { startsWith: "refund-request:" } } });
+    await deleteRefundClaimsForOrgs(owner, orgIds);
   } finally {
     await owner.$disconnect();
   }
