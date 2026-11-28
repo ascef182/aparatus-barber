@@ -66,6 +66,7 @@ import {
   refundBookingPayment,
   settleLateCancelledDeposit,
 } from "@/lib/services/booking-refund-service";
+import { BookingCancelError } from "@/lib/services/booking-errors";
 
 process.env.STRIPE_SECRET_KEY ||= "sk_test_fake";
 
@@ -286,6 +287,43 @@ describe("cancelBooking -> reembolso automático", () => {
     });
     expect(mocks.refundsCreate).not.toHaveBeenCalled();
     expect((await reload(booking.id)).status).toBe("CONFIRMED");
+  });
+});
+
+describe("cancelBooking: allow-list de status", () => {
+  test.each([
+    ["PENDING_PAYMENT", { status: "PENDING_PAYMENT", paymentStatus: "PENDING", paymentReceivedInCents: 0, stripePaymentIntentId: null }],
+    ["PENDING", { status: "PENDING" }],
+    ["CONFIRMED", { status: "CONFIRMED" }],
+  ])("%s futuro pode ser cancelado", async (_label, overrides) => {
+    const booking = await paidBooking(48, overrides);
+    const cancelled = await runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId));
+    expect(cancelled.status).toBe("CANCELLED");
+  });
+
+  test.each(["COMPLETED", "NO_SHOW"] as const)(
+    "%s com início no futuro é recusado: sem cancelamento, sem reembolso",
+    async (status) => {
+      const booking = await paidBooking(48, { status });
+      const attempt = runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId));
+      await expect(attempt).rejects.toBeInstanceOf(BookingCancelError);
+      await expect(
+        runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId)),
+      ).rejects.toThrow("Esta reserva não pode mais ser cancelada.");
+      const after = await reload(booking.id);
+      expect(after.status).toBe(status);
+      expect(after.cancelledAt).toBeNull();
+      expect(mocks.refundsCreate).not.toHaveBeenCalled();
+      expect(await audits("BOOKING_CANCELLED", booking.id)).toHaveLength(0);
+    },
+  );
+
+  test("CANCELLED continua no-op idempotente", async () => {
+    const booking = await paidBooking(48, { status: "CANCELLED", cancelledAt: new Date(), cancelledBy: staffUserId });
+    const again = await runWithTenant(org.id, () => cancelBooking(booking.id, staffUserId));
+    expect(again.status).toBe("CANCELLED");
+    expect(mocks.refundsCreate).not.toHaveBeenCalled();
+    expect(await audits("BOOKING_CANCELLED", booking.id)).toHaveLength(0);
   });
 });
 

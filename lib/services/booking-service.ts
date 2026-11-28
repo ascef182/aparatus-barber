@@ -1,4 +1,5 @@
 import { addMinutes } from "date-fns";
+import type { BookingStatus } from "@/generated/prisma/client";
 import {
   requiresOnlinePayment as requiresOnlinePaymentForMode,
   resolvePaymentMode,
@@ -26,6 +27,7 @@ import { assertOwned } from "@/lib/authz";
 import { claimRefundApplication } from "@/lib/services/stripe-event-service";
 import { notifyMatchingWaitlistEntries } from "@/lib/services/waitlist-service";
 import {
+  BookingCancelError,
   isSlotConflictError,
   revalidateBookingCaches,
   SLOT_TAKEN_MESSAGE,
@@ -198,6 +200,12 @@ export async function createBooking(input: CreateBookingInput) {
   return booking;
 }
 
+const CANCELLABLE_STATUSES: ReadonlySet<BookingStatus> = new Set([
+  "PENDING_PAYMENT",
+  "PENDING",
+  "CONFIRMED",
+]);
+
 /** Aplica a política de cancelamento (lib/rules/policies/cancellation.ts):
  * rejeita se fora da janela permitida, senão calcula a taxa (se houver) e
  * grava junto com o cancelamento — não é um simples update de status.
@@ -217,12 +225,15 @@ export async function cancelBooking(
   ]);
   // Idempotente: cancelar de novo não reenvia notificação nem reembolsa de novo.
   if (existing.status === "CANCELLED") return existing;
+  // Allow-list: COMPLETED/NO_SHOW nunca voltam a ser canceladas (nem
+  // reembolsadas), mesmo com startAt no futuro e chamada direta à action.
+  if (!CANCELLABLE_STATUSES.has(existing.status)) {
+    throw new BookingCancelError("Esta reserva não pode mais ser cancelada.");
+  }
   const now = new Date();
   const check = checkCancellation(existing, rules, now);
   if (!check.allowed) {
-    throw new Error(
-      "Reserva já iniciada, não pode ser cancelada.",
-    );
+    throw new BookingCancelError("Reserva já iniciada, não pode ser cancelada.");
   }
   // Cancelado pela barbearia: o cliente não deve taxa (e recebe 100% de volta).
   const customer = await db.customer.findUnique({
@@ -230,10 +241,10 @@ export async function cancelBooking(
     select: { userId: true },
   });
   const cancelledByStaff = isCancelledByStaff(cancelledBy, customer?.userId);
-  // updateMany guardado por status: dois cancelamentos concorrentes, só um
-  // vence (count=1) e segue para reembolso/notificação.
+  // updateMany guardado pelo status lido: dois cancelamentos concorrentes (ou
+  // um COMPLETED no meio), só um vence (count=1) e segue para reembolso.
   const { count } = await db.booking.updateMany({
-    where: { id, status: { not: "CANCELLED" } },
+    where: { id, status: existing.status },
     data: {
       status: "CANCELLED",
       cancelledAt: now,
@@ -294,7 +305,7 @@ export async function cancelBookingForCustomer(
   cancelledByUserId?: string,
 ) {
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
-  assertOwned(booking, "customerId", expectedCustomerId, "Reserva não encontrada.");
+  assertOwned(booking, "customerId", expectedCustomerId, "Reserva não encontrada.", BookingCancelError);
   return cancelBooking(bookingId, cancelledByUserId);
 }
 

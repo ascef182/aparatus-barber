@@ -20,6 +20,9 @@ export function isSlotConflictError(error: unknown): boolean {
   return cause?.originalCode === "40P01" || cause?.code === "40P01";
 }
 
+/** Erro de negócio do cancelamento, com mensagem segura para exibir ao cliente. */
+export class BookingCancelError extends Error {}
+
 export function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }

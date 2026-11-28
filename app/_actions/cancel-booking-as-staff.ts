@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { assertOwnBookingAccess } from "@/lib/authz";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { cancelBooking } from "@/lib/services/booking-service";
+import { BookingCancelError } from "@/lib/services/booking-errors";
 
 const NOT_FOUND = "Reserva não encontrada.";
 
@@ -58,11 +59,13 @@ export const cancelBookingAsStaff = staffWriteActionClient({ booking: ["cancel"]
       );
     }
 
-    const cancelled = await cancelBooking(
-      booking.id,
-      ctx.user.id,
-      parsedInput.reason || undefined,
-    );
+    let cancelled;
+    try {
+      cancelled = await cancelBooking(booking.id, ctx.user.id, parsedInput.reason || undefined);
+    } catch (error) {
+      if (error instanceof BookingCancelError) throw new ActionError(error.message);
+      throw error;
+    }
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/agenda");
     return { id: cancelled.id, status: cancelled.status };
