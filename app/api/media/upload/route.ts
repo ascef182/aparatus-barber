@@ -11,9 +11,8 @@ import { badRequest, forbidden, tooManyRequests, unauthorized } from "@/lib/http
 import { verifyBookingUploadToken } from "@/lib/booking-upload-token";
 import { db } from "@/lib/db";
 import { runWithTenant } from "@/lib/tenant-context";
+import { isAcceptedImageFile } from "@/lib/media-upload-policy";
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 async function hasValidImageSignature(file: File): Promise<boolean> {
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
@@ -88,8 +87,7 @@ export async function POST(request: Request) {
     );
   if (
     !(file instanceof File) ||
-    !ALLOWED_IMAGE_TYPES.has(file.type) ||
-    file.size > MAX_BYTES ||
+    !isAcceptedImageFile(file) ||
     !(await hasValidImageSignature(file))
   )
     return badRequest("Envie uma imagem JPEG, PNG ou WebP válida de até 5 MB.");

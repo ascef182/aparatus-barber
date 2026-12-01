@@ -992,6 +992,7 @@
     "couponReasonWrongService": "Coupon not valid for this service.",
     "referencePhotosLabel": "Reference photos (optional)",
     "referencePhotosHint": "Want a haircut like a photo you have? Attach up to 3 images.",
+    "referencePhotoInvalid": "Only JPEG, PNG or WebP images up to 5 MB are accepted.",
     "referencePhotoRemove": "Remove photo",
     "referencePhotoUploadError": "Your booking is confirmed, but we couldn't upload one or more photos. Try attaching them again later.",
     "refundPolicy": "Cancel up to {hours}h before and your deposit comes back to you. After that, the barbershop may keep the deposit for the reserved slot. If the barbershop cancels, you get your deposit back.",

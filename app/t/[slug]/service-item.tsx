@@ -20,6 +20,7 @@ import { publicBookingCustomerSchema } from "@/app/_actions/create-public-bookin
 import { createBookingPaymentCheckout } from "@/app/_actions/create-booking-payment-checkout";
 import { validateCouponAction } from "@/app/_actions/validate-coupon";
 import { JoinWaitlistForm } from "./join-waitlist-form";
+import { isAcceptedImageFile, isLocalPreviewUrl } from "@/lib/media-upload-policy";
 import type { AvailableSlot } from "@/lib/scheduling/availability";
 
 type Service = { id: string; name: string; durationMinutes: number; priceInCents: number; currency: string; imageUrl: string | null };
@@ -142,11 +143,14 @@ export function ServiceItem({
   function handleAddPhotos(files: FileList | null) {
     if (!files) return;
     const room = MAX_REFERENCE_PHOTOS - referencePhotos.length;
-    const picked = Array.from(files).slice(0, room);
-    setReferencePhotos((prev) => [
-      ...prev,
-      ...picked.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })),
-    ]);
+    const all = Array.from(files);
+    const accepted = all.filter(isAcceptedImageFile);
+    if (accepted.length < all.length) toast.error(t("referencePhotoInvalid"));
+    const picked = accepted
+      .slice(0, room)
+      .map((file) => ({ file, previewUrl: URL.createObjectURL(file) }))
+      .filter((photo) => isLocalPreviewUrl(photo.previewUrl, window.location.origin));
+    setReferencePhotos((prev) => [...prev, ...picked]);
   }
 
   function removeReferencePhoto(index: number) {

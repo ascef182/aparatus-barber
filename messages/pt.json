@@ -992,6 +992,7 @@
     "couponReasonWrongService": "Cupom não válido para este serviço.",
     "referencePhotosLabel": "Fotos de referência (opcional)",
     "referencePhotosHint": "Quer um corte parecido com alguma foto? Anexe até 3 imagens.",
+    "referencePhotoInvalid": "Só aceitamos imagens JPEG, PNG ou WebP de até 5 MB.",
     "referencePhotoRemove": "Remover foto",
     "referencePhotoUploadError": "Sua reserva foi confirmada, mas não conseguimos enviar uma ou mais fotos. Tente anexar de novo mais tarde.",
     "refundPolicy": "Cancele até {hours}h antes e o sinal volta para você. Depois disso, a barbearia pode ficar com o sinal pela vaga reservada. Se a barbearia cancelar, você recebe o sinal de volta.",
