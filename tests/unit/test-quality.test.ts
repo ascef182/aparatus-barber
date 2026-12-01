@@ -142,6 +142,19 @@ describe("a suíte real", () => {
     "tests/integration/dashboard-context-service.test.ts": "isola a composição e o cache de getDashboardContext; sessão, organização e membership são E/S",
     "tests/unit/require-superadmin.test.ts": "simula só a sessão para exercitar a regra de superadmin",
     "tests/security/rate-limit.test.ts": "silencia o logger; a lógica de limite roda de verdade",
+    "tests/integration/billing-grace.test.ts": "simula só a sessão do Better Auth; billing e banco rodam de verdade",
+    "tests/integration/booking-refund.test.ts": "Stripe e fila de notificações são E/S externa; o fluxo de reembolso e o banco rodam de verdade",
+    "tests/integration/booking-reschedule.test.ts": "fixa a disponibilidade e silencia auditoria e lista de espera para isolar a regra de remarcação",
+    "tests/integration/cancel-booking-as-staff.test.ts": "simula sessão, rate limit (Redis) e notificações; a action, o RBAC e o banco rodam de verdade",
+    "tests/integration/cancel-subscription.test.ts": "simula sessão e rate limit (Redis); a action e o banco rodam de verdade",
+    "tests/integration/hold-cancel-payment.test.ts": "silencia a fila de notificações; pagamento e banco rodam de verdade",
+    "tests/integration/reschedule-availability.test.ts": "simula sessão e rate limit (Redis); disponibilidade e banco rodam de verdade",
+    "tests/integration/settle-deposit.test.ts": "simula só a sessão do Better Auth; a decisão do sinal e o banco rodam de verdade",
+    "tests/integration/staff-plan-limit.test.ts": "simula só a sessão do Better Auth; a trava de plano e o banco rodam de verdade",
+    "tests/integration/subscription-checkout.test.ts": "simula só a sessão do Better Auth; o checkout e o banco rodam de verdade",
+    "tests/security/cancel-my-booking-errors.test.ts": "força erros do booking-service para provar que a action nunca vaza erro cru ao cliente",
+    "tests/security/customer-action-client.test.ts": "simula sessão, rate limit (Redis) e notificações; a cadeia de middlewares roda de verdade",
+    "tests/security/reschedule-idor.test.ts": "simula sessão, rate limit (Redis) e notificações; a checagem de posse roda de verdade",
   };
 
   test("todo vi.mock de módulo interno está na lista de exceções com motivo", () => {

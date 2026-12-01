@@ -68,7 +68,13 @@ describe("cancelBooking é primitiva interna", () => {
   });
 
   test("só o próprio serviço usa a primitiva: ela não checa posse, então action nova usa cancelBookingForCustomer ou checa posse antes", () => {
-    const offenders = files.filter((file) => file !== "lib/services/booking-service.ts" && importsCancelBookingPrimitive(readFileSync(file, "utf8")));
+    // Exceções explícitas, cada uma checa posse antes de chamar a primitiva.
+    const checksOwnershipFirst: Record<string, string> = {
+      "app/_actions/cancel-booking-as-staff.ts": "staffWriteActionClient({ booking: [\"cancel\"] }) + assertOwnBookingAccess antes do cancelBooking",
+    };
+    const offenders = files.filter(
+      (file) => file !== "lib/services/booking-service.ts" && !(file in checksOwnershipFirst) && importsCancelBookingPrimitive(readFileSync(file, "utf8")),
+    );
     expect(offenders).toEqual([]);
   });
 });

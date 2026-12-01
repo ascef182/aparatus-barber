@@ -30,7 +30,7 @@ describe("plan limits", () => {
     expect(getPlanStaffLimit("PRO")).toBeNull();
   });
   test("every SubscriptionPlan enum value has a defined limits entry", () => {
-    for (const plan of Object.values(SubscriptionPlan)) expect(PLAN_LIMITS[plan]).toBeDefined();
+    for (const plan of Object.values(SubscriptionPlan)) expect(PLAN_LIMITS[plan]).toEqual(expect.objectContaining({ priceInCents: expect.any(Number) }));
   });
 });
 

@@ -24,55 +24,55 @@ describe("checkCancellation", () => {
   const booking = { startAt: START, priceInCents: 10_000, discountInCents: 0 };
 
   test("cancelar com mais de 24h de antecedência é grátis", () => {
-    expect(checkCancellation(booking, percent50, at(-48))).toEqual({ allowed: true, feeInCents: 0 });
+    expect(checkCancellation(booking, percent50, at(-48))).toEqual({ allowed: true, feeInCents: 0, lateCancellation: false });
   });
 
   test("na hora exata do limite (24h antes) ainda é grátis, e 1 ms depois cobra", () => {
-    expect(checkCancellation(booking, percent50, at(-24))).toEqual({ allowed: true, feeInCents: 0 });
-    expect(checkCancellation(booking, percent50, new Date(at(-24).getTime() + 1))).toEqual({ allowed: true, feeInCents: 5_000 });
+    expect(checkCancellation(booking, percent50, at(-24))).toEqual({ allowed: true, feeInCents: 0, lateCancellation: false });
+    expect(checkCancellation(booking, percent50, new Date(at(-24).getTime() + 1))).toEqual({ allowed: true, feeInCents: 5_000, lateCancellation: true });
   });
 
   test("dentro das 24h cobra a porcentagem do preço (50% de R$ 100,00 = R$ 50,00)", () => {
-    expect(checkCancellation(booking, percent50, at(-2))).toEqual({ allowed: true, feeInCents: 5_000 });
+    expect(checkCancellation(booking, percent50, at(-2))).toEqual({ allowed: true, feeInCents: 5_000, lateCancellation: true });
   });
 
   test("a porcentagem incide sobre o que o cliente paga, depois do desconto (50% de R$ 80,00 = R$ 40,00)", () => {
-    expect(checkCancellation({ ...booking, discountInCents: 2_000 }, percent50, at(-2))).toEqual({ allowed: true, feeInCents: 4_000 });
+    expect(checkCancellation({ ...booking, discountInCents: 2_000 }, percent50, at(-2))).toEqual({ allowed: true, feeInCents: 4_000, lateCancellation: true });
   });
 
   test("porcentagem arredonda ao centavo mais próximo (33% de R$ 0,05 = 1,65 centavo, vira 2)", () => {
     const r = rules({ freeUntilHoursBefore: 24, feeType: "PERCENT", feeValue: 33 });
-    expect(checkCancellation({ ...booking, priceInCents: 5 }, r, at(-1))).toEqual({ allowed: true, feeInCents: 2 });
+    expect(checkCancellation({ ...booking, priceInCents: 5 }, r, at(-1))).toEqual({ allowed: true, feeInCents: 2, lateCancellation: true });
   });
 
   test("porcentagem acima de 100 vale 100: nunca cobra mais que o preço", () => {
     const r = rules({ freeUntilHoursBefore: 24, feeType: "PERCENT", feeValue: 250 });
-    expect(checkCancellation(booking, r, at(-1))).toEqual({ allowed: true, feeInCents: 10_000 });
+    expect(checkCancellation(booking, r, at(-1))).toEqual({ allowed: true, feeInCents: 10_000, lateCancellation: true });
   });
 
   test("taxa fixa cobra o valor combinado (R$ 7,00)", () => {
     const r = rules({ freeUntilHoursBefore: 24, feeType: "FIXED", feeValue: 700 });
-    expect(checkCancellation(booking, r, at(-1))).toEqual({ allowed: true, feeInCents: 700 });
+    expect(checkCancellation(booking, r, at(-1))).toEqual({ allowed: true, feeInCents: 700, lateCancellation: true });
   });
 
   test("taxa fixa nunca passa do que o cliente paga (taxa de R$ 999,00 sobre R$ 80,00 cobra R$ 80,00)", () => {
     const r = rules({ freeUntilHoursBefore: 24, feeType: "FIXED", feeValue: 99_900 });
-    expect(checkCancellation({ ...booking, discountInCents: 2_000 }, r, at(-1))).toEqual({ allowed: true, feeInCents: 8_000 });
+    expect(checkCancellation({ ...booking, discountInCents: 2_000 }, r, at(-1))).toEqual({ allowed: true, feeInCents: 8_000, lateCancellation: true });
   });
 
   test("desconto maior que o preço não gera valor negativo: a taxa é zero", () => {
-    expect(checkCancellation({ ...booking, discountInCents: 15_000 }, percent50, at(-1))).toEqual({ allowed: true, feeInCents: 0 });
+    expect(checkCancellation({ ...booking, discountInCents: 15_000 }, percent50, at(-1))).toEqual({ allowed: true, feeInCents: 0, lateCancellation: true });
     const fixed = rules({ freeUntilHoursBefore: 24, feeType: "FIXED", feeValue: 700 });
-    expect(checkCancellation({ ...booking, discountInCents: 15_000 }, fixed, at(-1))).toEqual({ allowed: true, feeInCents: 0 });
+    expect(checkCancellation({ ...booking, discountInCents: 15_000 }, fixed, at(-1))).toEqual({ allowed: true, feeInCents: 0, lateCancellation: true });
   });
 
   test("com a regra padrão (taxa 0) cancelar dentro do prazo não cobra nada", () => {
-    expect(checkCancellation(booking, defaultRules(), at(-1))).toEqual({ allowed: true, feeInCents: 0 });
+    expect(checkCancellation(booking, defaultRules(), at(-1))).toEqual({ allowed: true, feeInCents: 0, lateCancellation: true });
   });
 
   test("janela de 0 horas: só é grátis até o instante do início, e a partir dele é recusado", () => {
     const r = rules({ freeUntilHoursBefore: 0, feeType: "PERCENT", feeValue: 100 });
-    expect(checkCancellation(booking, r, at(-0.001))).toEqual({ allowed: true, feeInCents: 0 }); // 3,6 s antes: ainda dentro da janela grátis
+    expect(checkCancellation(booking, r, at(-0.001))).toEqual({ allowed: true, feeInCents: 0, lateCancellation: false }); // 3,6 s antes: ainda dentro da janela grátis
     expect(checkCancellation(booking, r, at(0))).toEqual({ allowed: false, reason: "already_started" });
   });
 

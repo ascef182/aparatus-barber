@@ -18,7 +18,7 @@ const OWNER_MANAGER: AppRole[] = ["owner", "manager"];
 const FRONT_DESK: AppRole[] = ["owner", "manager", "receptionist"];
 
 const POLICY: Record<string, Record<string, AppRole[]>> = {
-  booking: { create: FRONT_DESK, read: FRONT_DESK, read_own: ALL, update: ALL, cancel: ALL },
+  booking: { create: FRONT_DESK, read: FRONT_DESK, read_own: ALL, update: ALL, cancel: ALL, refund: OWNER_MANAGER },
   service: { read: ALL, manage: OWNER_MANAGER },
   staff: { read: ALL, manage: OWNER_MANAGER },
   location: { read: ALL, manage: OWNER_MANAGER },
