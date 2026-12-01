@@ -88,6 +88,11 @@ export function SecuritySection({
       toast.error(result.error.message ?? t("wrongPassword"));
       return;
     }
+    // Better Auth 1.7 tipa a resposta por método; aqui só usamos TOTP.
+    if (result.data.method !== "totp") {
+      toast.error(t("wrongPassword"));
+      return;
+    }
     setSecret(extractSecret(result.data.totpURI));
     setBackupCodes(result.data.backupCodes);
     setStep("verify");

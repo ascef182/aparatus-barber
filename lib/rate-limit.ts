@@ -39,6 +39,15 @@ redis.on("ready", () => {
   loggedRedisError = false;
 });
 
+// INCR + EXPIRE numa operação só: o TTL entra apenas quando a chave nasce.
+const INCREMENT_WITH_TTL_SCRIPT = `
+local value = redis.call("INCR", KEYS[1])
+if value == 1 then
+  redis.call("EXPIRE", KEYS[1], ARGV[1])
+end
+return value
+`;
+
 /**
  * Storage secundário do Better Auth (rate limit + sessão) em Redis — sem
  * isso, o limitador em memória do próprio Better Auth não funciona
@@ -51,6 +60,15 @@ export const authSecondaryStorage = {
     ttl ? redis.set(key, value, "EX", ttl) : redis.set(key, value),
   delete: async (key: string) => {
     await redis.del(key);
+  },
+  // Exigidos pelo Better Auth 1.7: consumo atômico de tokens de verificação
+  // (GETDEL, Redis >= 6.2) e contador de rate limit sem corrida entre
+  // instâncias. O TTL só é aplicado na criação da chave, como o contrato
+  // de SecondaryStorage.increment pede (janela fixa, nunca estendida).
+  getAndDelete: (key: string) => redis.getdel(key),
+  increment: async (key: string, ttl: number) => {
+    const value = await redis.eval(INCREMENT_WITH_TTL_SCRIPT, 1, key, ttl);
+    return Number(value);
   },
 };
 
