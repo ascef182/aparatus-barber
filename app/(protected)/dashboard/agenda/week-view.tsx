@@ -43,7 +43,10 @@ export function WeekView({
         const isToday = key === todayKey;
         return (
           <motion.section
-            key={day.toISOString()}
+            // Chave pelo dia local, nunca pelo timestamp: os dias são recalculados a
+            // partir de "agora" a cada revalidação, e uma chave que muda remonta a
+            // coluna e engole o toast da action (tests/e2e/reschedule.spec.ts).
+            key={key}
             variants={cardV}
             aria-label={dayFormat.format(day)}
             className="min-h-56 min-w-0 rounded-card bg-card p-2 shadow-[var(--fy-shadow)]"
