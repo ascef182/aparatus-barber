@@ -10,12 +10,14 @@ import {
   countOtherOrganizationsForVisitor,
   recordDeviceFingerprint,
 } from "@/lib/services/fingerprint-service";
+import { db } from "@/lib/db";
+import { SELLABLE_PLANS, assertPlanFitsCurrentUsage } from "@/lib/billing/plan-limits";
 import { z } from "zod";
 
 export const createSubscriptionCheckout = staffActionClient({ billing: ["manage"] })
   .inputSchema(
     z.object({
-      plan: z.enum(["STARTER", "GROWTH", "PRO"]),
+      plan: z.enum(SELLABLE_PLANS),
       // Device fingerprint (FingerprintJS open source, best-effort) — só
       // sinaliza reuso de dispositivo entre organizations, nunca bloqueia o
       // checkout (ver CHECKOUT_DEVICE_REUSE_DETECTED abaixo).
@@ -25,6 +27,13 @@ export const createSubscriptionCheckout = staffActionClient({ billing: ["manage"
   .action(async ({ parsedInput, ctx }) => {
     const plan = SaaSPlans[parsedInput.plan];
     if (!plan.priceId) throw new ActionError("Plano SaaS não configurado.");
+    // db e escopado pelo tenant do contexto (runWithTenant em tenantActionClient).
+    const activeStaffCount = await db.staff.count({ where: { isActive: true } });
+    try {
+      assertPlanFitsCurrentUsage(parsedInput.plan, activeStaffCount);
+    } catch (error) {
+      throw new ActionError(error instanceof Error ? error.message : "Plano indisponível.");
+    }
     const stripe = getStripe();
     let customer = ctx.organization.stripeCustomerId;
     if (!customer) {

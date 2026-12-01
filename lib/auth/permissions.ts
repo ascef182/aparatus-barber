@@ -13,7 +13,9 @@ import {
  */
 export const statement = {
   ...defaultStatements,
-  booking: ["create", "read", "read_own", "update", "cancel"],
+  // refund: decidir o destino de dinheiro do cliente (ex.: sinal retido em
+  // cancelamento tardio). Só owner/manager, nunca recepção/profissional.
+  booking: ["create", "read", "read_own", "update", "cancel", "refund"],
   service: ["read", "manage"],
   staff: ["read", "manage"],
   location: ["read", "manage"],
@@ -28,7 +30,7 @@ export const ac = createAccessControl(statement);
 /** Dono da barbearia: tudo, incluindo billing e exclusão da organização. */
 export const owner = ac.newRole({
   ...ownerAc.statements,
-  booking: ["create", "read", "read_own", "update", "cancel"],
+  booking: ["create", "read", "read_own", "update", "cancel", "refund"],
   service: ["read", "manage"],
   staff: ["read", "manage"],
   location: ["read", "manage"],
@@ -41,7 +43,7 @@ export const owner = ac.newRole({
 /** Gestão operacional: tudo exceto billing e exclusão da organização. */
 export const manager = ac.newRole({
   ...adminAc.statements,
-  booking: ["create", "read", "read_own", "update", "cancel"],
+  booking: ["create", "read", "read_own", "update", "cancel", "refund"],
   service: ["read", "manage"],
   staff: ["read", "manage"],
   location: ["read", "manage"],

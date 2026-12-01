@@ -6,7 +6,7 @@
  * URL impressa já logado.
  *
  * Usage:
- *   tsx scripts/dev-create-test-subscription.ts --email=you@example.com --plan=STARTER --password=Test1234!
+ *   tsx scripts/dev-create-test-subscription.ts --email=you@example.com --plan=SOLO --password=Test1234!
  *
  * O sessionId impresso (prefixo devbypass_) só é aceito por
  * lib/services/subscription-claim-service.ts quando STRIPE_SECRET_KEY é de
@@ -59,12 +59,12 @@ async function ensureTestUser(email: string, password: string) {
 async function main() {
   const email = arg("email");
   const password = arg("password") ?? "Test1234!";
-  const planName = (arg("plan") ?? "STARTER") as keyof typeof SaaSPlans;
+  const planName = (arg("plan") ?? "SOLO") as keyof typeof SaaSPlans;
   if (!email) {
     throw new Error("Passe --email=<email>.");
   }
   if (!(planName in SaaSPlans)) {
-    throw new Error(`Plano inválido: ${planName}. Use STARTER, GROWTH ou PRO.`);
+    throw new Error(`Plano inválido: ${planName}. Use SOLO, EQUIPE ou BARBEARIA.`);
   }
 
   assertTestMode();

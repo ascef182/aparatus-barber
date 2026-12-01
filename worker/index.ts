@@ -22,6 +22,7 @@ import {
   getWaitlistEntryForNotification,
 } from "@/lib/services/waitlist-service";
 import {
+  bookingNotificationEntityId,
   buildNotificationEmail,
   buildNotificationIdempotencyKey,
   enqueueBookingNotification,
@@ -152,7 +153,7 @@ const notificationsWorker = new Worker<BookingNotificationJob>(
       organizationId: booking.organizationId,
       type: `booking.${job.data.type}`,
       recipient: email.to,
-      idempotencyKey: buildNotificationIdempotencyKey(`booking.${job.data.type}`, job.data.bookingId),
+      idempotencyKey: buildNotificationIdempotencyKey(`booking.${job.data.type}`, bookingNotificationEntityId(job.data)),
       email: { from, ...email },
     });
   },

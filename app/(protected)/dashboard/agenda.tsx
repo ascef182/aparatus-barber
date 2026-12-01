@@ -15,6 +15,7 @@ import { MonthView } from "./agenda/month-view";
 import { WeekView } from "./agenda/week-view";
 import { localDay } from "./agenda/dates";
 import type { AgendaItem, MoveTarget } from "./agenda/booking-status";
+import { AgendaNowContext } from "./agenda/now-context";
 
 type ServiceOption = { id: string; name: string; durationMinutes: number; priceInCents: number; currency: string };
 type StaffOption = { id: string; displayName: string; serviceIds: string[] };
@@ -85,6 +86,7 @@ export function Agenda({
   );
 
   return (
+    <AgendaNowContext.Provider value={nowISO}>
     <PageContainer>
       <PageHeader
         eyebrow={t("operation")}
@@ -130,5 +132,6 @@ export function Agenda({
         <BoardView bookings={bookings} timezone={timezone} locale={locale} role={role} onPatch={patchStatus} onChanged={refresh} />
       )}
     </PageContainer>
+    </AgendaNowContext.Provider>
   );
 }

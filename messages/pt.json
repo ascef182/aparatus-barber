@@ -11,19 +11,9 @@
   "pricing": {
     "title": "Mensalidade fixa, não uma fatia de cada cliente",
     "subtitle": "0% de comissão sobre quem você mesmo trouxe. Cancele quando quiser.",
-    "starterName": "Starter",
-    "starterTagline": "Para uma unidade",
-    "growthName": "Growth",
-    "growthTagline": "Para até 3 unidades",
-    "proName": "Pro",
-    "proTagline": "Sem limite de unidade nem de equipe",
     "perMonth": "/mês",
-    "locations": "{count, plural, one {# filial} other {# filiais}}",
-    "unlimitedLocations": "Filiais ilimitadas",
     "staff": "{count, plural, one {# profissional} other {# profissionais}}",
-    "unlimitedStaff": "Profissionais ilimitados",
     "priceRowLabel": "Mensalidade",
-    "locationsRowLabel": "Unidades",
     "staffRowLabel": "Equipe",
     "includedInAllPlans": "Incluído",
     "cta": "Começar teste grátis",
@@ -49,7 +39,14 @@
     "gaSubtitle": "7 dias grátis, sem cartão de crédito. Você configura sozinho, no seu tempo.",
     "featureBookingPage": "Página de agendamento própria 24/7",
     "featureDeposit": "Sinal anti-falta cobrado na reserva",
-    "featureNoCommission": "0% de comissão sobre os seus clientes"
+    "featureNoCommission": "0% de comissão sobre os seus clientes",
+    "soloName": "Solo",
+    "soloTagline": "Para quem atende sozinho",
+    "equipeName": "Equipe",
+    "equipeTagline": "Para uma equipe pequena",
+    "barbeariaName": "Barbearia",
+    "barbeariaTagline": "Para a barbearia completa",
+    "flatPriceNote": "Preço fixo por barbearia, sem cobrança por cadeira extra dentro do plano."
   },
   "cookieConsent": {
     "message": "Usamos apenas cookies essenciais para o funcionamento do site (sessão, roteamento de tenant, tema). Sem cookies de marketing ou rastreamento.",
@@ -170,7 +167,13 @@
         "confirm": "Confirmar reserva",
         "created": "Reserva confirmada!",
         "createError": "Não foi possível confirmar sua reserva."
-      }
+      },
+      "reschedule": "Remarcar",
+      "rescheduleOutsideWindow": "Fora do prazo para remarcar pela conta. Fale com o estabelecimento.",
+      "rescheduleLimitReached": "Você atingiu o limite de {max} remarcações para esta reserva.",
+      "rescheduled": "Reserva remarcada para {date}.",
+      "rescheduleError": "Não foi possível remarcar a reserva.",
+      "depositStillValid": "O sinal continua valendo para o novo horário."
     },
     "overview": {
       "title": "Visão geral",
@@ -438,6 +441,37 @@
         "creating": "Criando…",
         "created": "Reserva criada.",
         "createError": "Não foi possível criar a reserva."
+      },
+      "refundDeposit": "Devolver sinal",
+      "keepDeposit": "Ficar com o sinal",
+      "refundDialogTitle": "Devolver o sinal ao cliente?",
+      "refundDialogBody": "O valor do sinal será devolvido ao cliente pelo pagamento original. Esta ação não pode ser desfeita.",
+      "keepDialogTitle": "Ficar com o sinal?",
+      "keepDialogBody": "A barbearia ficará com o sinal pela vaga reservada. A decisão fica registrada.",
+      "cancel": "Voltar",
+      "depositRefunded": "Sinal devolvido.",
+      "depositKept": "Decisão registrada: a barbearia ficou com o sinal.",
+      "reschedule": "Remarcar",
+      "rescheduleDepositNote": "O sinal do cliente continua valendo para o novo horário.",
+      "rescheduleError": "Não foi possível remarcar a reserva.",
+      "rescheduled": "Reserva remarcada.",
+      "cancelBooking": "Cancelar reserva",
+      "cancelBookingTitle": "Cancelar esta reserva?",
+      "cancelBookingBody": "A reserva de {customer} será cancelada e o horário volta a ficar livre.",
+      "cancelBookingRefund": "O cliente receberá o sinal de volta integralmente.",
+      "cancelBookingRefundFull": "O cliente receberá o pagamento de volta integralmente.",
+      "cancelReasonLabel": "Motivo (opcional)",
+      "cancelReasonCount": "{count}/{max}",
+      "cancelBookingBack": "Voltar",
+      "cancelBookingDone": "Reserva cancelada.",
+      "retryRefund": "Tentar reembolso de novo",
+      "retryRefundDialogTitle": "Tentar o reembolso de novo?",
+      "retryRefundDialogBody": "O valor devido ao cliente será pedido de novo ao Stripe pelo pagamento original. Se já houver um pedido em andamento, nada é cobrado em dobro.",
+      "refundOutcome": {
+        "refunded": "Reembolso solicitado. O valor volta ao cliente pelo pagamento original.",
+        "already_requested": "Este reembolso já foi solicitado. Se o valor não chegar ao cliente, confira no painel do Stripe.",
+        "in_progress": "Já existe um pedido de reembolso em andamento. Aguarde alguns minutos.",
+        "nothing_to_refund": "Não há saldo a reembolsar nesta reserva."
       }
     },
     "overview": {
@@ -490,9 +524,6 @@
       "currentPlan": "Plano atual",
       "trialLabel": "Trial",
       "regularizeUntil": "Regularize até {date}",
-      "limitsStarter": "1 local · 5 profissionais",
-      "limitsGrowth": "3 locais · 20 profissionais",
-      "limitsPro": "Sem limites",
       "noPlan": "Sem plano ativo",
       "saasSubscription": "Assinatura SaaS",
       "manageSubscription": "Gerenciar assinatura",
@@ -506,7 +537,20 @@
       "connectPending": "Onboarding iniciado, mas ainda não concluído no Stripe",
       "subscriptionSuccessBanner": "Assinatura confirmada! Seu plano já está ativo.",
       "subscriptionCanceledBanner": "Assinatura cancelada. Você pode tentar novamente quando quiser.",
-      "genericError": "Não foi possível completar a ação. Tente novamente."
+      "genericError": "Não foi possível completar a ação. Tente novamente.",
+      "cancelHint": "Cancele direto aqui no painel, sem ligar para ninguém.",
+      "cancelSubscription": "Cancelar assinatura",
+      "cancelDialogTitle": "Cancelar assinatura?",
+      "cancelDialogBody": "Você mantém acesso até {date}. Seus dados não são apagados.",
+      "cancelDialogBodyNoDate": "Você mantém acesso até o fim do período já pago. Seus dados não são apagados.",
+      "cancelConfirm": "Sim, cancelar",
+      "cancelBack": "Voltar",
+      "cancelScheduled": "Cancelamento agendado para {date}",
+      "cancelScheduledNoDate": "Cancelamento agendado para o fim do período",
+      "resumeSubscription": "Manter assinatura",
+      "cancelRequestedToast": "Cancelamento agendado. Você mantém o acesso até o fim do período.",
+      "resumedToast": "Assinatura mantida. Nada será cancelado.",
+      "limits": "1 local · {staff, plural, one {# profissional} other {# profissionais}}"
     },
     "customers": {
       "title": "Clientes",
@@ -949,7 +993,11 @@
     "referencePhotosLabel": "Fotos de referência (opcional)",
     "referencePhotosHint": "Quer um corte parecido com alguma foto? Anexe até 3 imagens.",
     "referencePhotoRemove": "Remover foto",
-    "referencePhotoUploadError": "Sua reserva foi confirmada, mas não conseguimos enviar uma ou mais fotos. Tente anexar de novo mais tarde."
+    "referencePhotoUploadError": "Sua reserva foi confirmada, mas não conseguimos enviar uma ou mais fotos. Tente anexar de novo mais tarde.",
+    "refundPolicy": "Cancele até {hours}h antes e o sinal volta para você. Depois disso, a barbearia pode ficar com o sinal pela vaga reservada. Se a barbearia cancelar, você recebe o sinal de volta.",
+    "depositRetained": "Sinal retido: decidir",
+    "refundPending": "Reembolso pendente",
+    "refundPolicyFull": "Cancele até {hours}h antes e o pagamento volta para você. Depois disso, a barbearia pode ficar com o pagamento pela vaga reservada. Se a barbearia cancelar, você recebe o pagamento de volta."
   },
   "landing": {
     "nav": {
@@ -1248,6 +1296,11 @@
         "heading": "Até já!",
         "body": "Só um lembrete amigável: seu horário de {service} na {organization} é em {date}."
       },
+      "rescheduled": {
+        "subject": "Horário remarcado: {service} na {organization}",
+        "heading": "Seu horário mudou",
+        "body": "Seu horário de {service} na {organization} foi remarcado para {date}. Vamos te lembrar antes da nova data."
+      },
       "cancellation": {
         "subject": "Sua reserva foi cancelada",
         "heading": "Reserva cancelada",
@@ -1327,5 +1380,15 @@
     "invalidCode": "Código inválido. Tente novamente.",
     "useBackupCode": "Usar um código de backup",
     "backToCode": "Usar o código do autenticador"
+  },
+  "reschedule": {
+    "title": "Remarcar reserva",
+    "description": "Escolha uma nova data e horário. O serviço e o profissional continuam os mesmos.",
+    "loadingSlots": "Carregando horários…",
+    "noSlots": "Nenhum horário disponível para esta data.",
+    "slotsError": "Não foi possível carregar os horários. Tente novamente.",
+    "slotsLabel": "Horários disponíveis",
+    "confirm": "Confirmar novo horário",
+    "confirming": "Remarcando…"
   }
 }

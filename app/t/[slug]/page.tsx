@@ -6,6 +6,9 @@ import { auth } from "@/lib/auth";
 import { getOrganizationBySlug, isFreeTrialExpired } from "@/lib/services/organization-service";
 import { runWithTenant } from "@/lib/tenant-context";
 import { db } from "@/lib/db";
+import { getResolvedRules } from "@/lib/services/settings-service";
+import { describeRefundPolicy } from "@/lib/rules/policies/refund";
+import { requiresOnlinePayment, resolvePaymentMode } from "@/lib/rules/policies/payment-mode";
 import { getTenantUrl } from "@/lib/tenant-host";
 import { isQuoteBasedCategory } from "@/lib/business-category";
 import { ServiceItem } from "./service-item";
@@ -91,11 +94,13 @@ const TenantHomePage = async ({
     );
   }
 
-  const [services, staff, defaultLocation] = await runWithTenant(organization.id, () => Promise.all([
-    db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, priceInCents: true, currency: true, imageUrl: true }, orderBy: { sortOrder: "asc" } }),
+  const [services, staff, defaultLocation, rules] = await runWithTenant(organization.id, () => Promise.all([
+    db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, priceInCents: true, currency: true, imageUrl: true, paymentMode: true }, orderBy: { sortOrder: "asc" } }),
     db.staff.findMany({ where: { isActive: true }, select: { id: true, displayName: true, services: { select: { serviceId: true } } } }),
     db.location.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true, phone: true, description: true, addressLine1: true, postalCode: true, city: true, countryCode: true } }),
+    getResolvedRules(),
   ]));
+  const { freeUntilHoursBefore } = describeRefundPolicy(rules);
 
   const locale = toAppLocale(organization.defaultLocale);
   const staffList = staff.map((member) => ({ id: member.id, displayName: member.displayName, serviceIds: member.services.map((link) => link.serviceId) }));
@@ -154,6 +159,8 @@ const TenantHomePage = async ({
                   organizationName={organization.name}
                   locale={locale}
                   customerName={session?.user?.name ?? null}
+                  refundPolicyHours={freeUntilHoursBefore}
+                  refundPolicyMode={requiresOnlinePayment(service.paymentMode, rules.paymentMode) ? resolvePaymentMode(service.paymentMode, rules.paymentMode) : null}
                 />
               ))}
             </div>

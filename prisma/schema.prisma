@@ -52,6 +52,9 @@ enum SubscriptionPlan {
   STARTER
   GROWTH
   PRO
+  SOLO
+  EQUIPE
+  BARBEARIA
 }
 
 enum SubscriptionStatus {
@@ -361,6 +364,8 @@ model Booking {
   cancelledBy                String? // userId
   cancellationReason         String?
   expiresAt                  DateTime?     @db.Timestamptz // hold p/ PENDING_PAYMENT
+  rescheduleCount            Int           @default(0)
+  originalStartAt            DateTime?     @db.Timestamptz // startAt antes da 1a remarcação
   notes                      String?
   createdAt                  DateTime      @default(now())
   updatedAt                  DateTime      @default(now()) @updatedAt
@@ -545,6 +550,7 @@ model Organization {
   subscriptionCurrentPeriodEnd DateTime?          @db.Timestamptz
   trialEndsAt                  DateTime?          @db.Timestamptz
   gracePeriodEndsAt            DateTime?          @db.Timestamptz
+  cancelAtPeriodEnd            Boolean            @default(false) // espelhado do Stripe pelo webhook de billing
 
   // Diretório público cross-tenant (lib/services/directory-service.ts):
   // liga sozinho quando o setup básico termina (decisão de produto do

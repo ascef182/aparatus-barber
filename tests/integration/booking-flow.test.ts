@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { PrismaClient } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { db } from "@/lib/db";
 import { runWithPlatformScope, runWithTenant } from "@/lib/tenant-context";
@@ -148,6 +150,11 @@ describe("fluxo de booking", () => {
     // primeira e falhava de vez em quando. O que importa é: exatamente uma vence, e a
     // outra é recusada POR CONFLITO (não por um erro qualquer como queda de conexão).
     expect(isSlotConflictError(error), `erro inesperado: ${String(error.message)}`).toBe(true);
+    // O que importa: só uma reserva ficou no slot.
+    const persisted = await runWithPlatformScope(() =>
+      db.booking.count({ where: { staffId, startAt: at(14), status: "CONFIRMED" } }),
+    );
+    expect(persisted).toBe(1);
   });
 
   test("createBooking concorrente no mesmo slot: um sucesso, um erro amigável (não a mensagem crua do Postgres)", async () => {
@@ -190,6 +197,69 @@ describe("fluxo de booking", () => {
       expect(winners, `hora ${hour}`).toHaveLength(1);
       expect([...new Set(messages)], `hora ${hour}`).toEqual(["Este horário não está mais disponível."]);
       expect(await runWithTenant(org.id, () => db.booking.count({ where: { startAt: at(hour), status: { not: "CANCELLED" } } })), `hora ${hour}`).toBe(1);
+    }
+  });
+
+  // Dois inserts concorrentes que se sobrepõem às vezes não terminam em
+  // violação de exclusion constraint: cada um já inseriu a sua tupla e espera
+  // a transação do outro na checagem da constraint, e o Postgres aborta um
+  // deles com "deadlock detected" (40P01). Medido: ~1-7% das corridas. Aqui o
+  // deadlock é forçado de forma determinística com uma transação externa.
+  test("createBooking que perde a corrida por deadlock na exclusion constraint recebe o erro amigável", async () => {
+    const owner = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+    const slot = { organizationId: org.id, locationId, staffId, serviceId: onSiteServiceId, customerId };
+    const range = (fromMin: number, toMin: number) => ({
+      startAt: new Date(at(12).getTime() + fromMin * 60_000),
+      endAt: new Date(at(12).getTime() + toMin * 60_000),
+    });
+    const holdData = (r: ReturnType<typeof range>) => ({
+      ...slot,
+      ...r,
+      status: "CONFIRMED" as const,
+      priceInCents: 3000,
+      paymentMode: "ON_SITE" as const,
+      paymentStatus: "NONE" as const,
+    });
+    let attempt: Promise<unknown> | undefined;
+    try {
+      await owner
+        .$transaction(
+          async (tx) => {
+            // Esta sessão demora mais pra checar deadlock: a vítima é sempre o createBooking.
+            await tx.$executeRawUnsafe("SET LOCAL deadlock_timeout = '20s'");
+            // 1) [12:15, 12:45) sem commit: invisível pra pré-checagem de disponibilidade.
+            await tx.booking.create({ data: holdData(range(15, 45)) });
+            // 2) createBooking([12:00, 12:30)) insere e espera esta transação na checagem.
+            attempt = runWithTenant(org.id, () =>
+              createBooking({
+                serviceId: onSiteServiceId,
+                staffId,
+                startAt: at(12),
+                customer: { name: "Guest Deadlock", email: "guestdeadlock@example.com" },
+              }),
+            );
+            attempt.catch(() => {});
+            const deadline = Date.now() + 15_000;
+            for (;;) {
+              const [{ waiting }] = await owner.$queryRaw<{ waiting: number }[]>`
+                SELECT count(*)::int AS waiting FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND query ILIKE 'INSERT INTO%booking%'`;
+              if (waiting > 0) break;
+              if (Date.now() > deadline) throw new Error("createBooking nunca chegou a esperar o lock");
+              await new Promise((r) => setTimeout(r, 25));
+            }
+            // 3) [11:45, 12:05) sobrepõe só o createBooking: espera ele -> ciclo -> deadlock.
+            await tx.booking.create({ data: holdData(range(-15, 5)) });
+            throw new Error("rollback");
+          },
+          { timeout: 30_000 },
+        )
+        .catch((error: Error) => {
+          if (error.message !== "rollback") throw error;
+        });
+      await expect(attempt).rejects.toThrow("Este horário não está mais disponível.");
+    } finally {
+      await owner.$disconnect();
     }
   });
 

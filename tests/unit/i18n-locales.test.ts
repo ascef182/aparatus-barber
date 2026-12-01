@@ -78,6 +78,15 @@ describe("paridade das traduções", () => {
     expect(divergent).toEqual([]);
   });
 
+  test("regra de reembolso e selos de sinal existem em todos os idiomas com os placeholders certos", () => {
+    for (const { locale, flat } of [reference!, ...others]) {
+      expect(placeholders(flat["booking.refundPolicy"] ?? ""), locale).toEqual(["hours"]);
+      expect(placeholders(flat["booking.refundPolicyFull"] ?? ""), locale).toEqual(["hours"]);
+      expect(flat["booking.depositRetained"], locale).toBeTruthy();
+      expect(flat["booking.refundPending"], locale).toBeTruthy();
+    }
+  });
+
   test("nenhuma tradução está vazia", () => {
     for (const { locale, flat } of [reference!, ...others]) {
       const empty = Object.entries(flat).filter(([, text]) => text.trim() === "").map(([key]) => key);

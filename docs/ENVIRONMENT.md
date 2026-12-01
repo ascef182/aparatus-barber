@@ -35,7 +35,8 @@ Names, requirement, purpose, and example format only — **never real values**. 
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Yes | Inlined into the client bundle at build time — missing it fails silently in the browser only, after the build itself succeeds. | `pk_test_...` / `pk_live_...` |
 | `STRIPE_BILLING_WEBHOOK_SECRET` | Yes | Signature verification for `/api/stripe/billing/webhook`. Separate secret from Connect. | `whsec_...` |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | Yes | Signature verification for `/api/stripe/connect/webhook`. | `whsec_...` |
-| `STRIPE_PRICE_STARTER_MONTHLY` / `_GROWTH_MONTHLY` / `_PRO_MONTHLY` | Yes | Stripe Price IDs for the three subscription tiers. | `price_...` |
+| `STRIPE_PRICE_SOLO_MONTHLY` / `_EQUIPE_MONTHLY` / `_BARBEARIA_MONTHLY` | Yes | Stripe Price IDs (BRL, monthly) for the current plans. | `price_...` |
+| `STRIPE_PRICE_STARTER_MONTHLY` / `_GROWTH_MONTHLY` / `_PRO_MONTHLY` | No | Legacy tiers, only for grandfathered subscribers. | `price_...` |
 | `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | Yes | Signed media uploads (`app/api/media/upload/route.ts`). Missing any of the three makes the upload endpoint respond 503. | Cloudinary Dashboard → Product Environment Credentials |
 | `HEALTHCHECK_SECRET` | Yes (min 32 chars) | Bearer token for `/api/internal/health` (timing-safe compare). | random 32+ char string |
 | `CONSENT_IP_HASH_SECRET` | Yes (min 32 chars) | HMAC key for hashing IPs in consent logs — never store raw IP for consent proof. | random 32+ char string |

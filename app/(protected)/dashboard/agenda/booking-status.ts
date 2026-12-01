@@ -1,3 +1,5 @@
+import type { DepositNotice } from "@/lib/rules/policies/refund";
+import type { PaymentMode } from "@/generated/prisma/client";
 export type BookingStatus = "PENDING_PAYMENT" | "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
 export type BoardColumnId = "pending" | "confirmed" | "completed" | "noShow";
 /** Ações de servidor que existem hoje para mudar o status pelo quadro. */
@@ -14,6 +16,9 @@ export type AgendaItem = {
   discountInCents: number;
   paymentReceivedInCents: number;
   referencePhotoUrls: string[];
+  depositNotice: DepositNotice | null;
+  hasOnlinePayment: boolean;
+  paymentMode: PaymentMode;
 };
 
 export const BOARD_COLUMNS: { id: BoardColumnId; labelKey: string; statuses: BookingStatus[]; dot: string }[] = [

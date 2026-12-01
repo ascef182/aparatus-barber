@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SELLABLE_PLANS } from "@/lib/billing/plan-limits";
 import { validateCompanyTaxId } from "@/lib/br/company-tax-id";
 import { ONBOARDING_CATEGORIES } from "@/lib/business-categories";
 import { RESERVED_SUBDOMAINS } from "@/lib/tenant-host";
@@ -39,7 +40,7 @@ const baseInputSchema = z.object({
   // landing) — sem Checkout Stripe nenhum ainda, só para a Organization já
   // nascer com o plano "pretendido" e a tela de billing lembrar a escolha
   // quando o teste de 7 dias acabar (ver isFreeTrialExpired).
-  intendedPlan: z.enum(["STARTER", "GROWTH", "PRO"]).optional(),
+  intendedPlan: z.enum(SELLABLE_PLANS).optional(),
   dpaAccepted: z.literal(
     true,
     "É necessário aceitar o Acordo de Tratamento de Dados Pessoais (DPA, LGPD).",

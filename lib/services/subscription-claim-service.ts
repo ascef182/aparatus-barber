@@ -1,9 +1,10 @@
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
+import type { SubscriptionPlan } from "@/generated/prisma/client";
 
 export type ClaimableSubscription = {
   email: string;
-  plan: "STARTER" | "GROWTH" | "PRO";
+  plan: SubscriptionPlan;
   stripeCustomerId: string;
   stripeSubscriptionId: string;
   subscriptionStatus: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED";

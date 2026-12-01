@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import { completeBooking, markBookingNoShow, recordOnSitePayment } from "@/app/_actions/dashboard-operations";
 import { cn } from "@/lib/utils";
 import { canOperate, isOperable, STATUS_CHIP, type AgendaItem, type BookingStatus } from "./booking-status";
+import { BookingChangeActions } from "./booking-change-actions";
+import { DepositNotice } from "./deposit-notice";
+import { useAgendaNow } from "./now-context";
 
 const actionBtn =
   "fy-focus inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-50";
@@ -103,6 +106,7 @@ export function BookingCard({
   dragProps?: React.HTMLAttributes<HTMLElement> & { draggable?: boolean };
   dragging?: boolean;
 }) {
+  const nowISO = useAgendaNow();
   return (
     <article
       {...dragProps}
@@ -121,7 +125,9 @@ export function BookingCard({
         {booking.customer} · {booking.staff}
       </p>
       <ReferencePhotoThumbs urls={booking.referencePhotoUrls} />
+      <DepositNotice booking={booking} role={role} />
       <BookingActions booking={booking} role={role} onChanged={onChanged} />
+      <BookingChangeActions booking={booking} role={role} nowISO={nowISO} />
     </article>
   );
 }

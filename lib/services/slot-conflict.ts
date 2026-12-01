@@ -16,5 +16,13 @@ export function isSlotConflictError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   // O Set só tem textos: um código que não seja texto (número, undefined) nunca casa, sem checagem de tipo à parte.
   const code = (error as { code?: string }).code;
-  return CONFLICT_MESSAGE.test(error.message) || CONFLICT_CODES.has(code as string);
+  // O adapter do Prisma embrulha o erro do driver: o código do Postgres pode
+  // vir só em `cause.originalCode` ou `cause.code`.
+  const cause = (error as { cause?: { originalCode?: string; code?: string } }).cause;
+  return (
+    CONFLICT_MESSAGE.test(error.message) ||
+    CONFLICT_CODES.has(code as string) ||
+    CONFLICT_CODES.has(cause?.originalCode as string) ||
+    CONFLICT_CODES.has(cause?.code as string)
+  );
 }

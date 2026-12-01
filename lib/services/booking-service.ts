@@ -1,5 +1,13 @@
 import { addMinutes } from "date-fns";
-import { revalidatePath } from "next/cache";
+import * as Sentry from "@sentry/nextjs";
+import { getStripe } from "@/lib/stripe";
+import { sanitizeError } from "@/lib/error-sanitizer";
+import type { BookingStatus } from "@/generated/prisma/client";
+import {
+  requiresOnlinePayment as requiresOnlinePaymentForMode,
+  resolvePaymentMode,
+} from "@/lib/rules/policies/payment-mode";
+import { calculateRefundInCents, isCancelledByStaff } from "@/lib/rules/policies/refund";
 import { db } from "@/lib/db";
 import { getAvailableSlots } from "@/lib/scheduling/availability";
 import { requireTenantId, runWithPlatformScope } from "@/lib/tenant-context";
@@ -11,14 +19,24 @@ import {
 } from "@/lib/services/customer-service";
 import { getResolvedRules } from "@/lib/services/settings-service";
 import { validateCoupon } from "@/lib/services/coupon-service";
-import { enqueueBookingNotification } from "@/lib/notifications";
+import {
+  enqueueBookingNotification,
+  enqueueBookingReminder,
+} from "@/lib/notifications";
 import { checkCancellation } from "@/lib/rules/policies/cancellation";
 import { logger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/services/audit-service";
 import { assertOwned } from "@/lib/authz";
 import { claimRefundApplication } from "@/lib/services/stripe-event-service";
 import { notifyMatchingWaitlistEntries } from "@/lib/services/waitlist-service";
-import { isSlotConflictError } from "@/lib/services/slot-conflict";
+import {
+  BookingCancelError,
+  isSlotConflictError,
+  revalidateBookingCaches,
+  SLOT_TAKEN_MESSAGE,
+  toError,
+} from "@/lib/services/booking-errors";
+import { requestRefund } from "@/lib/services/booking-refund-service";
 
 export type CreateBookingInput = {
   serviceId: string;
@@ -50,24 +68,6 @@ export type CreateBookingInput = {
       customer?: undefined;
     }
 );
-
-const SLOT_TAKEN_MESSAGE = "Este horário não está mais disponível.";
-
-/**
- * Invalidação de cache do dashboard é best-effort: fora do lifecycle de uma
- * request Next real (Server Action/Route Handler) — como nos testes de
- * integração, que chamam createBooking()/confirmBookingFromCheckoutSession()
- * diretamente — revalidatePath lança "static generation store missing".
- * Nunca deixamos isso derrubar a criação/confirmação do booking em si.
- */
-function revalidateBookingCaches() {
-  try {
-    revalidatePath("/dashboard");
-    revalidatePath("/dashboard/agenda");
-  } catch {
-    // sem request store ativo (ex.: chamada direta em teste/script) — ok, ignora.
-  }
-}
 
 /** Server-only booking boundary used by the public wizard and dashboard. */
 export async function createBooking(input: CreateBookingInput) {
@@ -111,9 +111,9 @@ export async function createBooking(input: CreateBookingInput) {
   }
 
   const isDashboardBooking = input.source === "DASHBOARD";
-  const paymentMode = service.paymentMode ?? rules.paymentMode;
+  const paymentMode = resolvePaymentMode(service.paymentMode, rules.paymentMode);
   const requiresOnlinePayment =
-    !isDashboardBooking && paymentMode !== "ON_SITE";
+    !isDashboardBooking && requiresOnlinePaymentForMode(service.paymentMode, rules.paymentMode);
   const customer = input.customerUser
     ? await findOrCreateCustomerForUser(input.customerUser)
     : await findOrCreateGuestCustomer(input.customer);
@@ -189,10 +189,7 @@ export async function createBooking(input: CreateBookingInput) {
       bookingId: booking.id,
       type: "confirmation",
     });
-    await enqueueBookingNotification(
-      { bookingId: booking.id, type: "reminder" },
-      Math.max(0, booking.startAt.getTime() - Date.now() - 24 * 60 * 60 * 1000),
-    );
+    await enqueueBookingReminder(booking);
   }
   logger({ organizationId, bookingId: booking.id }).info(
     { status: booking.status },
@@ -207,6 +204,12 @@ export async function createBooking(input: CreateBookingInput) {
   return booking;
 }
 
+const CANCELLABLE_STATUSES: ReadonlySet<BookingStatus> = new Set([
+  "PENDING_PAYMENT",
+  "PENDING",
+  "CONFIRMED",
+]);
+
 /** Aplica a política de cancelamento (lib/rules/policies/cancellation.ts):
  * rejeita se fora da janela permitida, senão calcula a taxa (se houver) e
  * grava junto com o cancelamento — não é um simples update de status.
@@ -215,26 +218,65 @@ export async function createBooking(input: CreateBookingInput) {
  * (checagem de posse do cliente, ou RBAC de staff + assertOwnBookingAccess).
  * Não chame direto a partir de uma nova action voltada ao cliente final; use
  * cancelBookingForCustomer, que faz a checagem de posse aqui mesmo. */
-export async function cancelBooking(id: string, cancelledBy?: string) {
+export async function cancelBooking(
+  id: string,
+  cancelledBy?: string,
+  cancellationReason?: string,
+) {
   const [existing, rules] = await Promise.all([
     db.booking.findUniqueOrThrow({ where: { id } }),
     getResolvedRules(),
   ]);
-  const check = checkCancellation(existing, rules, new Date());
-  if (!check.allowed) {
-    throw new Error(
-      "Reserva já iniciada — não pode ser cancelada pelo cliente.",
-    );
+  // Idempotente: cancelar de novo não reenvia notificação nem reembolsa de novo.
+  if (existing.status === "CANCELLED") return existing;
+  // Allow-list: COMPLETED/NO_SHOW nunca voltam a ser canceladas (nem
+  // reembolsadas), mesmo com startAt no futuro e chamada direta à action.
+  if (!CANCELLABLE_STATUSES.has(existing.status)) {
+    throw new BookingCancelError("Esta reserva não pode mais ser cancelada.");
   }
-  const booking = await db.booking.update({
-    where: { id },
+  const now = new Date();
+  const check = checkCancellation(existing, rules, now);
+  if (!check.allowed) {
+    throw new BookingCancelError("Reserva já iniciada, não pode ser cancelada.");
+  }
+  // Cancelado pela barbearia: o cliente não deve taxa (e recebe 100% de volta).
+  const customer = await db.customer.findUnique({
+    where: { id: existing.customerId },
+    select: { userId: true },
+  });
+  const cancelledByStaff = isCancelledByStaff(cancelledBy, customer?.userId);
+  // updateMany guardado pelo status lido: dois cancelamentos concorrentes (ou
+  // um COMPLETED no meio), só um vence (count=1) e segue para reembolso.
+  const { count } = await db.booking.updateMany({
+    where: { id, status: existing.status },
     data: {
       status: "CANCELLED",
-      cancelledAt: new Date(),
+      cancelledAt: now,
       cancelledBy,
-      cancellationFeeInCents: check.feeInCents,
+      cancellationReason,
+      cancellationFeeInCents: cancelledByStaff ? 0 : check.feeInCents,
     },
   });
+  const booking = await db.booking.findUniqueOrThrow({ where: { id } });
+  if (!count) return booking;
+  // Hold com Checkout aberto: expira a sessão para o cliente não pagar uma
+  // reserva já cancelada. Se o pagamento completar mesmo assim, o webhook
+  // reembolsa (refundCheckoutCompletedAfterCancel).
+  if (existing.status === "PENDING_PAYMENT" && existing.stripeCheckoutSessionId) {
+    await expireCheckoutSessionBestEffort(existing.organizationId, existing.id, existing.stripeCheckoutSessionId);
+  }
+
+  const refundInCents = calculateRefundInCents(booking, {
+    cancelledByStaff,
+    lateCancellation: check.lateCancellation,
+  });
+  // Depois do update de status e antes das notificações. requestRefund
+  // nunca lança (Stripe ou banco): o cancelamento já está efetivado e
+  // notificação, waitlist e BOOKING_CANCELLED precisam rodar.
+  if (refundInCents > 0) {
+    await requestRefund(booking.id, refundInCents, cancelledBy);
+  }
+
   await enqueueBookingNotification({
     bookingId: booking.id,
     type: "cancellation",
@@ -247,7 +289,14 @@ export async function cancelBooking(id: string, cancelledBy?: string) {
   logger({
     organizationId: booking.organizationId,
     bookingId: booking.id,
-  }).info({ feeInCents: check.feeInCents }, "booking.cancelled");
+  }).info(
+    {
+      feeInCents: cancelledByStaff ? 0 : check.feeInCents,
+      lateCancellation: check.lateCancellation,
+      refundInCents,
+    },
+    "booking.cancelled",
+  );
   await logAuditEvent({
     entity: "Booking",
     action: "BOOKING_CANCELLED",
@@ -255,6 +304,23 @@ export async function cancelBooking(id: string, cancelledBy?: string) {
     actorId: cancelledBy,
   });
   return booking;
+}
+
+/** Nunca lança: falha vira log + Sentry, o cancelamento já está efetivado. */
+async function expireCheckoutSessionBestEffort(organizationId: string, bookingId: string, sessionId: string) {
+  try {
+    const organization = await getOrganizationById(organizationId);
+    const stripeAccount = organization?.stripeConnectAccountId;
+    if (!stripeAccount) return;
+    await getStripe().checkout.sessions.expire(sessionId, {}, { stripeAccount });
+  } catch (error) {
+    const sanitized = sanitizeError(toError(error));
+    logger({ organizationId, bookingId }).warn({ err: sanitized }, "booking.checkout_expire_failed");
+    Sentry.captureException(sanitized, {
+      tags: { area: "booking.cancel", step: "expire_checkout" },
+      extra: { bookingId, organizationId },
+    });
+  }
 }
 
 /** Único ponto sancionado para um cliente cancelar sua própria reserva — a
@@ -266,9 +332,10 @@ export async function cancelBookingForCustomer(
   cancelledByUserId?: string,
 ) {
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
-  assertOwned(booking, "customerId", expectedCustomerId, "Reserva não encontrada.");
+  assertOwned(booking, "customerId", expectedCustomerId, "Reserva não encontrada.", BookingCancelError);
   return cancelBooking(bookingId, cancelledByUserId);
 }
+
 
 export function listBookings(range?: { from: Date; to: Date }) {
   return db.booking.findMany({

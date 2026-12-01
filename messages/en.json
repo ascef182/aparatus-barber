@@ -11,19 +11,9 @@
   "pricing": {
     "title": "A flat fee, not a cut of every client",
     "subtitle": "0% commission on clients you bring yourself. Cancel anytime.",
-    "starterName": "Starter",
-    "starterTagline": "For a single location",
-    "growthName": "Growth",
-    "growthTagline": "For up to 3 locations",
-    "proName": "Pro",
-    "proTagline": "No limit on locations or staff",
     "perMonth": "/mo",
-    "locations": "{count, plural, one {# location} other {# locations}}",
-    "unlimitedLocations": "Unlimited locations",
     "staff": "{count, plural, one {# staff member} other {# staff members}}",
-    "unlimitedStaff": "Unlimited staff",
     "priceRowLabel": "Monthly fee",
-    "locationsRowLabel": "Locations",
     "staffRowLabel": "Team",
     "includedInAllPlans": "Included",
     "cta": "Start free trial",
@@ -49,7 +39,14 @@
     "gaSubtitle": "7 days free, no credit card. Set it up yourself, on your own time.",
     "featureBookingPage": "Your own 24/7 booking page",
     "featureDeposit": "No-show deposit charged at booking",
-    "featureNoCommission": "0% commission on your clients"
+    "featureNoCommission": "0% commission on your clients",
+    "soloName": "Solo",
+    "soloTagline": "For working on your own",
+    "equipeName": "Equipe",
+    "equipeTagline": "For a small team",
+    "barbeariaName": "Barbearia",
+    "barbeariaTagline": "For the full barbershop",
+    "flatPriceNote": "Flat price per barbershop, with no charge for extra chairs within the plan."
   },
   "cookieConsent": {
     "message": "We use essential cookies to run this site (sessions, tenant routing, theme). No marketing or tracking cookies.",
@@ -170,7 +167,13 @@
         "confirm": "Confirm booking",
         "created": "Booking confirmed!",
         "createError": "Could not confirm your booking."
-      }
+      },
+      "reschedule": "Reschedule",
+      "rescheduleOutsideWindow": "Too late to reschedule from your account. Please contact the business.",
+      "rescheduleLimitReached": "You have reached the limit of {max} reschedules for this booking.",
+      "rescheduled": "Booking rescheduled to {date}.",
+      "rescheduleError": "Could not reschedule the booking.",
+      "depositStillValid": "Your deposit still applies to the new time."
     },
     "overview": {
       "title": "Dashboard",
@@ -438,6 +441,37 @@
         "creating": "Creating…",
         "created": "Booking created.",
         "createError": "Could not create the booking."
+      },
+      "refundDeposit": "Refund deposit",
+      "keepDeposit": "Keep deposit",
+      "refundDialogTitle": "Refund the deposit to the customer?",
+      "refundDialogBody": "The deposit will be returned to the customer through the original payment. This cannot be undone.",
+      "keepDialogTitle": "Keep the deposit?",
+      "keepDialogBody": "The barbershop will keep the deposit for the reserved slot. The decision is recorded.",
+      "cancel": "Back",
+      "depositRefunded": "Deposit refunded.",
+      "depositKept": "Decision recorded: the barbershop kept the deposit.",
+      "reschedule": "Reschedule",
+      "rescheduleDepositNote": "The customer's deposit still applies to the new time.",
+      "rescheduleError": "Could not reschedule the booking.",
+      "rescheduled": "Booking rescheduled.",
+      "cancelBooking": "Cancel booking",
+      "cancelBookingTitle": "Cancel this booking?",
+      "cancelBookingBody": "{customer}'s booking will be cancelled and the time slot becomes free again.",
+      "cancelBookingRefund": "The customer will get the deposit back in full.",
+      "cancelBookingRefundFull": "The customer will get the full payment back.",
+      "cancelReasonLabel": "Reason (optional)",
+      "cancelReasonCount": "{count}/{max}",
+      "cancelBookingBack": "Back",
+      "cancelBookingDone": "Booking cancelled.",
+      "retryRefund": "Retry refund",
+      "retryRefundDialogTitle": "Retry the refund?",
+      "retryRefundDialogBody": "The amount owed to the customer will be requested from Stripe again on the original payment. If a request is already in progress, nothing is refunded twice.",
+      "refundOutcome": {
+        "refunded": "Refund requested. The amount goes back to the customer on the original payment.",
+        "already_requested": "This refund was already requested. If the customer does not receive it, check the Stripe dashboard.",
+        "in_progress": "A refund request is already in progress. Please wait a few minutes.",
+        "nothing_to_refund": "There is no balance left to refund on this booking."
       }
     },
     "overview": {
@@ -490,9 +524,6 @@
       "currentPlan": "Current plan",
       "trialLabel": "Trial",
       "regularizeUntil": "Settle up by {date}",
-      "limitsStarter": "1 location · 5 staff members",
-      "limitsGrowth": "3 locations · 20 staff members",
-      "limitsPro": "No limits",
       "noPlan": "No active plan",
       "saasSubscription": "SaaS subscription",
       "manageSubscription": "Manage subscription",
@@ -506,7 +537,20 @@
       "connectPending": "Onboarding started, but not finished on Stripe yet",
       "subscriptionSuccessBanner": "Subscription confirmed! Your plan is now active.",
       "subscriptionCanceledBanner": "Subscription canceled. You can try again anytime.",
-      "genericError": "Couldn't complete the action. Please try again."
+      "genericError": "Couldn't complete the action. Please try again.",
+      "cancelHint": "Cancel right here in the dashboard, no phone call needed.",
+      "cancelSubscription": "Cancel subscription",
+      "cancelDialogTitle": "Cancel subscription?",
+      "cancelDialogBody": "You keep access until {date}. Your data is not deleted.",
+      "cancelDialogBodyNoDate": "You keep access until the end of the period you already paid for. Your data is not deleted.",
+      "cancelConfirm": "Yes, cancel",
+      "cancelBack": "Go back",
+      "cancelScheduled": "Cancellation scheduled for {date}",
+      "cancelScheduledNoDate": "Cancellation scheduled for the end of the period",
+      "resumeSubscription": "Keep subscription",
+      "cancelRequestedToast": "Cancellation scheduled. You keep access until the end of the period.",
+      "resumedToast": "Subscription kept. Nothing will be cancelled.",
+      "limits": "1 location · {staff, plural, one {# staff member} other {# staff members}}"
     },
     "customers": {
       "title": "Customers",
@@ -949,7 +993,11 @@
     "referencePhotosLabel": "Reference photos (optional)",
     "referencePhotosHint": "Want a haircut like a photo you have? Attach up to 3 images.",
     "referencePhotoRemove": "Remove photo",
-    "referencePhotoUploadError": "Your booking is confirmed, but we couldn't upload one or more photos. Try attaching them again later."
+    "referencePhotoUploadError": "Your booking is confirmed, but we couldn't upload one or more photos. Try attaching them again later.",
+    "refundPolicy": "Cancel up to {hours}h before and your deposit comes back to you. After that, the barbershop may keep the deposit for the reserved slot. If the barbershop cancels, you get your deposit back.",
+    "depositRetained": "Deposit held: decide",
+    "refundPending": "Refund pending",
+    "refundPolicyFull": "Cancel up to {hours}h before and your payment comes back to you. After that, the barbershop may keep the payment for the reserved slot. If the barbershop cancels, you get your payment back."
   },
   "landing": {
     "nav": {
@@ -1248,6 +1296,11 @@
         "heading": "See you soon!",
         "body": "Just a friendly reminder: your {service} appointment at {organization} is coming up on {date}."
       },
+      "rescheduled": {
+        "subject": "Appointment rescheduled: {service} at {organization}",
+        "heading": "Your appointment has moved",
+        "body": "Your {service} appointment at {organization} has been rescheduled to {date}. We will remind you before the new time."
+      },
       "cancellation": {
         "subject": "Your appointment was cancelled",
         "heading": "Booking cancelled",
@@ -1327,5 +1380,15 @@
     "invalidCode": "Invalid code. Please try again.",
     "useBackupCode": "Use a backup code instead",
     "backToCode": "Use authenticator code instead"
+  },
+  "reschedule": {
+    "title": "Reschedule booking",
+    "description": "Pick a new date and time. The service and the professional stay the same.",
+    "loadingSlots": "Loading slots…",
+    "noSlots": "No slots available for this date.",
+    "slotsError": "Could not load slots. Try again.",
+    "slotsLabel": "Available times",
+    "confirm": "Confirm new time",
+    "confirming": "Rescheduling…"
   }
 }

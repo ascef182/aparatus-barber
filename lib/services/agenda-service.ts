@@ -1,6 +1,9 @@
 import { db } from "@/lib/db";
 import { resolveOwnStaffBookingFilter } from "@/lib/authz";
 import { agendaRangeSchema, type AgendaRange } from "@/lib/agenda/range";
+import { loadDepositNotices } from "@/lib/services/agenda-deposit-service";
+import type { DepositNotice } from "@/lib/rules/policies/refund";
+import type { PaymentMode } from "@/generated/prisma/client";
 
 export type AgendaBooking = {
   id: string;
@@ -15,6 +18,9 @@ export type AgendaBooking = {
   priceInCents: number;
   discountInCents: number;
   referencePhotoUrls: string[];
+  depositNotice: DepositNotice | null;
+  hasOnlinePayment: boolean;
+  paymentMode: PaymentMode;
 };
 
 /**
@@ -45,6 +51,7 @@ export async function listAgendaBookings(
     include: { customer: true, service: true, staff: true, attachments: true },
     orderBy: { startAt: "asc" },
   });
+  const notices = await loadDepositNotices(bookings);
   return bookings.map((booking) => ({
     id: booking.id,
     startAt: booking.startAt.toISOString(),
@@ -58,5 +65,8 @@ export async function listAgendaBookings(
     priceInCents: booking.priceInCents,
     discountInCents: booking.discountInCents,
     referencePhotoUrls: booking.attachments.map((attachment) => attachment.url),
+    depositNotice: notices.get(booking.id) ?? null,
+    hasOnlinePayment: booking.paymentStatus === "PAID" && booking.onlinePaymentAmountInCents > 0,
+    paymentMode: booking.paymentMode,
   }));
 }
