@@ -15,6 +15,7 @@ import { checkReschedule } from "@/lib/rules/policies/reschedule";
 import { toRescheduleUiState } from "@/lib/booking/reschedule-ui";
 import { MyBookings } from "./my-bookings";
 import { NewCustomerBookingSheet } from "./new-booking-sheet";
+import { PageContainer, PageHeader } from "@/app/_components/ui/page";
 
 export default async function AccountBookingsPage() {
   const requestHeaders = await headers();
@@ -45,15 +46,17 @@ export default async function AccountBookingsPage() {
   const now = new Date();
 
   return (
-    <section>
-      <header className="flex items-center justify-between gap-3 border-b bg-background p-5 md:p-8 md:pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <NewCustomerBookingSheet
-          refundPolicyHours={describeRefundPolicy(rules).freeUntilHoursBefore}
-          services={services.map(({ paymentMode, ...service }) => ({ ...service, refundPolicyMode: requiresOnlinePayment(paymentMode, rules.paymentMode) ? resolvePaymentMode(paymentMode, rules.paymentMode) : null }))}
-          staff={staffList.map((member) => ({ id: member.id, displayName: member.displayName, serviceIds: member.services.map((link) => link.serviceId) }))}
-        />
-      </header>
+    <PageContainer>
+      <PageHeader
+        title={t("title")}
+        actions={
+          <NewCustomerBookingSheet
+            refundPolicyHours={describeRefundPolicy(rules).freeUntilHoursBefore}
+            services={services.map(({ paymentMode, ...service }) => ({ ...service, refundPolicyMode: requiresOnlinePayment(paymentMode, rules.paymentMode) ? resolvePaymentMode(paymentMode, rules.paymentMode) : null }))}
+            staff={staffList.map((member) => ({ id: member.id, displayName: member.displayName, serviceIds: member.services.map((link) => link.serviceId) }))}
+          />
+        }
+      />
       <MyBookings
         bookings={bookings.map((booking) => ({
           id: booking.id,
@@ -69,6 +72,6 @@ export default async function AccountBookingsPage() {
         locale={organization.defaultLocale}
         timezone={organization.timezone}
       />
-    </section>
+    </PageContainer>
   );
 }

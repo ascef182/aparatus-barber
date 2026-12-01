@@ -11,6 +11,7 @@ import { rescheduleMyBooking } from "@/app/_actions/reschedule-booking";
 import { getMyRescheduleAvailability } from "@/app/_actions/get-reschedule-availability";
 import { RescheduleSheet } from "@/app/_components/reschedule-sheet";
 import type { RescheduleUiState } from "@/lib/booking/reschedule-ui";
+import { StatusChip } from "@/app/(protected)/dashboard/agenda/booking-card";
 
 type Item = {
   id: string;
@@ -105,7 +106,7 @@ export function MyBookings({ bookings, locale, timezone }: { bookings: Item[]; l
     return <p className="p-6 text-sm text-muted-foreground">{t("empty")}</p>;
   }
   return (
-    <div className="grid gap-3 p-5 md:p-8">
+    <div className="grid gap-3">
       {bookings.map((booking) => {
         const price = new Intl.NumberFormat(locale, { style: "currency", currency: booking.currency }).format(booking.priceInCents / 100);
         const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(booking.startAt));
@@ -117,7 +118,7 @@ export function MyBookings({ bookings, locale, timezone }: { bookings: Item[]; l
             </div>
             <div className="flex flex-wrap items-center justify-end gap-3">
               <span className="text-sm font-medium">{price}</span>
-              <span className="rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">{booking.status}</span>
+              <StatusChip status={booking.status} />
               <RescheduleControl booking={booking} locale={locale} timezone={timezone} />
               {CANCELLABLE_STATUSES.includes(booking.status) && <CancelButton bookingId={booking.id} />}
             </div>

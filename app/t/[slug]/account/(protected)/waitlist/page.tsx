@@ -8,6 +8,7 @@ import { runWithTenant } from "@/lib/tenant-context";
 import { findOrCreateCustomerForUser } from "@/lib/services/customer-service";
 import { listWaitlistForCustomer } from "@/lib/services/waitlist-service";
 import { WaitlistList } from "./waitlist-list";
+import { PageContainer, PageHeader } from "@/app/_components/ui/page";
 
 export default async function AccountWaitlistPage() {
   const requestHeaders = await headers();
@@ -30,11 +31,9 @@ export default async function AccountWaitlistPage() {
   const t = await getTranslations("account.waitlist");
 
   return (
-    <section>
-      <header className="border-b bg-background p-5 md:p-8 md:pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      </header>
-      <div className="p-5 md:p-8">
+    <PageContainer>
+      <PageHeader title={t("title")} />
+      <div>
         <WaitlistList
           entries={entries.map((entry) => ({
             id: entry.id,
@@ -46,6 +45,6 @@ export default async function AccountWaitlistPage() {
           timezone={organization.timezone}
         />
       </div>
-    </section>
+    </PageContainer>
   );
 }

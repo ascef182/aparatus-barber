@@ -8,6 +8,7 @@ import { runWithTenant } from "@/lib/tenant-context";
 import { findOrCreateCustomerForUser } from "@/lib/services/customer-service";
 import { ProfileForm } from "./profile-form";
 import { PrivacyRights } from "./privacy-rights";
+import { PageContainer, PageHeader } from "@/app/_components/ui/page";
 
 export default async function AccountProfilePage() {
   const requestHeaders = await headers();
@@ -29,11 +30,9 @@ export default async function AccountProfilePage() {
   const t = await getTranslations("account.profile");
 
   return (
-    <section>
-      <header className="border-b bg-background p-5 md:p-8 md:pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      </header>
-      <div className="max-w-md p-5 md:p-8">
+    <PageContainer>
+      <PageHeader title={t("title")} />
+      <div className="max-w-md">
         <ProfileForm
           initialName={customer.name}
           initialEmail={customer.email}
@@ -42,6 +41,6 @@ export default async function AccountProfilePage() {
         />
         <PrivacyRights />
       </div>
-    </section>
+    </PageContainer>
   );
 }

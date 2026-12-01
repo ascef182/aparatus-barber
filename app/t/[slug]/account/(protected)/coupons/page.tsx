@@ -10,6 +10,7 @@ import { listClaimedCouponsForCustomer } from "@/lib/services/customer-coupon-se
 import { listCouponRedemptionsForCustomer } from "@/lib/services/coupon-service";
 import { ClaimCouponForm } from "./claim-coupon-form";
 import { RedemptionHistory } from "./redemption-history";
+import { PageContainer, PageHeader } from "@/app/_components/ui/page";
 
 export default async function AccountCouponsPage() {
   const requestHeaders = await headers();
@@ -39,11 +40,9 @@ export default async function AccountCouponsPage() {
   });
 
   return (
-    <section>
-      <header className="border-b bg-background p-5 md:p-8 md:pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      </header>
-      <div className="grid gap-8 p-5 md:p-8">
+    <PageContainer>
+      <PageHeader title={t("title")} />
+      <div className="grid gap-8">
         <div className="max-w-md">
           <h2 className="pb-3 text-lg font-semibold tracking-tight">{t("claimTitle")}</h2>
           <ClaimCouponForm />
@@ -88,6 +87,6 @@ export default async function AccountCouponsPage() {
           />
         </div>
       </div>
-    </section>
+    </PageContainer>
   );
 }
