@@ -68,7 +68,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
  * final: recusa org inexistente, SUSPENDED/CHURNED e trial grátis vencido.
  * Compartilhado pelo wizard público e pela área de conta do cliente.
  */
-async function resolveCustomerFacingOrganization() {
+async function resolveCustomerFacingOrganization({ allowExpiredTrial = false } = {}) {
   const slug = resolveTenantSlug((await headers()).get("host"));
   if (!slug) throw new ActionError("Tenant não identificado.");
   const organization = await getOrganizationBySlug(slug);
@@ -76,7 +76,7 @@ async function resolveCustomerFacingOrganization() {
     !organization ||
     organization.status === "SUSPENDED" ||
     organization.status === "CHURNED" ||
-    isFreeTrialExpired(organization)
+    (!allowExpiredTrial && isFreeTrialExpired(organization))
   ) {
     throw new ActionError("Organização indisponível.");
   }
@@ -231,7 +231,10 @@ export function staffWriteActionClient(permission: PermissionCheck) {
  */
 export const customerActionClient = authActionClient.use(
   async ({ next, ctx }) => {
-    const organization = await resolveCustomerFacingOrganization();
+    // Trial vencido não tranca o cliente fora da própria conta: ler e
+    // cancelar seguem liberados. O que cria ou move reserva usa
+    // customerBookingActionClient, que recusa o trial vencido.
+    const organization = await resolveCustomerFacingOrganization({ allowExpiredTrial: true });
     const { allowed } = await checkRateLimit(
       `customer-action:${ctx.user.id}:${organization.id}`,
       { windowSeconds: 60, max: 120 },

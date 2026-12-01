@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   ActionError,
-  customerActionClient,
+  customerBookingActionClient,
   staffWriteActionClient,
 } from "@/lib/safe-action";
 import { db } from "@/lib/db";
@@ -59,7 +59,7 @@ function toResult(booking: { id: string; startAt: Date; endAt: Date; rescheduleC
 
 /** Cliente remarca a própria reserva. A posse (ctx.customer) é checada em
  * rescheduleBookingForCustomer, nunca só pelo bookingId do input. */
-export const rescheduleMyBooking = customerActionClient
+export const rescheduleMyBooking = customerBookingActionClient
   .inputSchema(rescheduleInput)
   .action(async ({ parsedInput, ctx }) => {
     await assertRescheduleRateLimit(ctx.user.id);
