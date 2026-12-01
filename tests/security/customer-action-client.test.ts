@@ -61,7 +61,7 @@ vi.mock("@/lib/notifications", async (importOriginal) => {
 import { prisma } from "@/lib/prisma";
 import { db } from "@/lib/db";
 import { runWithPlatformScope } from "@/lib/tenant-context";
-import { customerActionClient } from "@/lib/safe-action";
+import { customerActionClient, customerBookingActionClient } from "@/lib/safe-action";
 import { cancelMyBooking } from "@/app/_actions/cancel-my-booking";
 import { rescheduleMyBooking } from "@/app/_actions/reschedule-booking";
 import { cancelBookingAsStaff } from "@/app/_actions/cancel-booking-as-staff";
@@ -102,6 +102,10 @@ const customerProbe = customerActionClient
     customerOrgId: ctx.customer.organizationId,
     hasMembership: "membership" in ctx,
   }));
+
+const customerBookingProbe = customerBookingActionClient
+  .inputSchema(z.object({}))
+  .action(async ({ ctx }) => ({ orgId: ctx.organization.id }));
 
 function hostFor(slug: string) {
   return `${slug}.${process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost:3000"}`;
@@ -311,12 +315,21 @@ describe("gate de disponibilidade da organização", () => {
   test.each([
     ["SUSPENDED", suspended.slug],
     ["CHURNED", churned.slug],
-    ["trial grátis vencido", trialExpired.slug],
   ])("%s recusa action de cliente", async (_label, slug) => {
     as(users.customer, slug);
     const result = await customerProbe({});
     expect(result.serverError).toBe(UNAVAILABLE);
     expect(result.data).toBeUndefined();
+  });
+
+  test("trial grátis vencido: o cliente segue lendo/cancelando, mas não cria nem remarca reserva", async () => {
+    as(users.customer, trialExpired.slug);
+    const read = await customerProbe({});
+    expect(read.serverError).toBeUndefined();
+    expect(read.data).toBeDefined();
+    const create = await customerBookingProbe({});
+    expect(create.serverError).toBe(UNAVAILABLE);
+    expect(create.data).toBeUndefined();
   });
 
   test("host sem tenant recusa", async () => {
