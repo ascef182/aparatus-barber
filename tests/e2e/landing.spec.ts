@@ -4,6 +4,7 @@ const pt_alt = () => pt.landing.hero.mockup.altDashboard;
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
 import { getRootUrl } from "@/lib/tenant-host";
+import { planFromSlug } from "@/lib/billing/plan-limits";
 import { LANDING_SECTION_IDS } from "@/app/_components/marketing/site-nav";
 
 /**
@@ -78,8 +79,9 @@ test.describe("Landing: estrutura de conversão", () => {
         if (plan) plans.add(plan);
       }
     }
-    // Só os três planos que existem podem aparecer no parâmetro.
-    expect([...plans].sort()).toEqual(["growth", "pro", "starter"]);
+    // Só os três planos vendáveis aparecem no parâmetro, e cada slug é aceito pelo cadastro.
+    expect([...plans].sort()).toEqual(["barbearia", "equipe", "solo"]);
+    for (const plan of plans) expect(planFromSlug(plan), plan).toBeDefined();
     await expect(page.getByRole("link", { name: en.landing.nav.signIn, exact: true }).first()).toHaveAttribute("href", getRootUrl("/sign-in"));
   });
 
