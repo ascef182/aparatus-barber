@@ -12,7 +12,7 @@ const root = process.cwd();
 const css = readFileSync(join(root, "app/globals.css"), "utf-8");
 
 function block(selector: string): string {
-  const match = new RegExp(`^${selector.replace(/[.[\]]/g, "\\$&")} \\{([\\s\\S]*?)^\\}`, "m").exec(css);
+  const match = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([\\s\\S]*?)^\\}`, "m").exec(css);
   if (!match) throw new Error(`bloco ${selector} não encontrado em globals.css`);
   return match[1]!;
 }
