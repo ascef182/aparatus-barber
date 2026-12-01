@@ -243,6 +243,7 @@ describe("Ownership dentro do mesmo tenant — lib/authz.ts", () => {
     const filter = await runWithTenant(authzOrgId, () =>
       resolveOwnStaffBookingFilter({ id: proNoStaffMembershipId, role: "professional" }),
     );
+    expect(filter).toEqual({ staffId: { in: [] } }); // o filtro em si não bate com nenhum id
     const bookings = await runWithTenant(authzOrgId, () =>
       db.booking.findMany({ where: filter }),
     );

@@ -7,20 +7,28 @@ import { countMembershipsForUser, deleteUserAccount } from "@/lib/services/membe
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logger, runWithRequestContext } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/services/audit-service";
-import { tooManyRequests, unauthorized } from "@/lib/http-errors";
+import { badRequest, forbidden, tooManyRequests, unauthorized } from "@/lib/http-errors";
+import { isSameSiteOrigin } from "@/lib/http-origin";
 
 /**
- * Direito ao esquecimento (GDPR Art. 17). Anonimiza Customer em todos os
+ * Direito à eliminação (LGPD, Art. 18, VI; antes chamado GDPR Art. 17). Anonimiza Customer em todos os
  * tenants do usuário; Booking/pagamento são preservados (retenção fiscal).
  * Deleta o User global só se não houver mais Member ativo em nenhum tenant
  * (dono de barbearia não pode se autoerasar e deletar o próprio negócio).
  *
+ * IRREVERSÍVEL, então exige duas provas além do cookie de sessão: `Origin` do
+ * mesmo site (defesa de CSRF, ver lib/http-origin.ts) e `{ "confirm": true }`
+ * no corpo (um clique acidental ou uma requisição forjada não apagam a conta).
+ *
  * runWithRequestContext: ver mesmo comentário em app/api/gdpr/export/route.ts.
  */
-export async function POST() {
+export async function POST(request: Request) {
   return runWithRequestContext({ requestId: randomUUID() }, async () => {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session?.user) return unauthorized("Unauthorized");
+    if (!isSameSiteOrigin(request.headers.get("origin"))) return forbidden("Origem não permitida.");
+    const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
+    if (body?.confirm !== true) return badRequest("Confirmação obrigatória.");
 
     const { allowed } = await checkRateLimit(`gdpr-erase:${session.user.id}`, { windowSeconds: 86400, max: 3 });
     if (!allowed) return tooManyRequests("Muitas solicitações. Tente novamente em 24h.");

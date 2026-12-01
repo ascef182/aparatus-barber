@@ -32,7 +32,7 @@ export function NoShowCalculator() {
   return (
     <section
       id="calculator"
-      className="border-border bg-background border-t px-6 py-24"
+      className="scroll-mt-28 px-4 py-20 sm:px-8"
     >
       <div className="mx-auto max-w-3xl">
         <Reveal className="text-center">
@@ -42,7 +42,7 @@ export function NoShowCalculator() {
           <p className="text-muted-foreground mt-4">{t("subtitle")}</p>
         </Reveal>
         <Reveal delay={0.1}>
-          <div className="border-border bg-card mt-12 grid gap-6 rounded-xl border p-6 shadow-sm md:grid-cols-2">
+          <div className="bg-muted mt-12 grid gap-6 rounded-[24px] p-6 ring-1 ring-[var(--border)] md:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor={ticketId} className="text-muted-foreground">
                 {t("ticketLabel")}

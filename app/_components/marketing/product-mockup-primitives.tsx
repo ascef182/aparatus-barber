@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Peças compartilhadas pra montar mockups fiéis à UI real do produto (agenda,
- * disponibilidade, equipe) em vez de ilustração abstrata — usadas tanto no
- * hero (scroll-preview-hero.tsx) quanto na seção de gestão/equipe
- * (mobile-showcase-section.tsx). Cada peça espelha a estrutura de um
+ * disponibilidade, equipe) em vez de ilustração abstrata — usadas nas
+ * ilustrações dos cards da seção de recursos (features-section.tsx). Cada peça
+ * espelha a estrutura de um
  * componente real do dashboard, citado no comentário de cada uma, pra ficar
  * fácil notar se a UI real mudar e o mockup ficar desatualizado.
  */

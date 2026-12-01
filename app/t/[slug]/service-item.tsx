@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { de, enUS, ptBR } from "date-fns/locale";
+import { enUS, ptBR } from "date-fns/locale";
 import { format } from "date-fns";
 import { ChevronLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/app/_components/ui/button";
@@ -24,9 +24,9 @@ import type { AvailableSlot } from "@/lib/scheduling/availability";
 
 type Service = { id: string; name: string; durationMinutes: number; priceInCents: number; currency: string; imageUrl: string | null };
 type Staff = { id: string; displayName: string; serviceIds: string[] };
-type Locale = "de" | "en" | "pt";
+type Locale = "en" | "pt";
 
-const DATE_FNS_LOCALES: Record<Locale, typeof ptBR> = { de, en: enUS, pt: ptBR };
+const DATE_FNS_LOCALES: Record<Locale, typeof ptBR> = { en: enUS, pt: ptBR };
 
 /**
  * Card de serviço + Sheet de reserva — recriação do fluxo do Aparatus

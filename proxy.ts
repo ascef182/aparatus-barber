@@ -53,6 +53,7 @@ export default function proxy(request: NextRequest) {
     }
     if (isDiscoveryAppHost(host)) {
       const url = request.nextUrl.clone();
+      // Stryker disable next-line ConditionalExpression,StringLiteral: equivalente. O NextURL tira a barra final ("/app/" vira "/app"), verificado em tests/unit/proxy-routing.test.ts.
       url.pathname = `/app${pathname === "/" ? "" : pathname}`;
       return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
     }
@@ -64,6 +65,7 @@ export default function proxy(request: NextRequest) {
   }
 
   const url = request.nextUrl.clone();
+  // Stryker disable next-line ConditionalExpression,StringLiteral: equivalente. O NextURL tira a barra final ("/t/slug/" vira "/t/slug").
   url.pathname = `/t/${slug}${pathname === "/" ? "" : pathname}`;
   return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
 }

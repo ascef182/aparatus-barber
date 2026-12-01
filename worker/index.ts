@@ -45,6 +45,7 @@ import { renderBrandedEmail } from "@/lib/email-template";
 import { recordNotificationLog } from "@/lib/services/notification-log-service";
 import { logger } from "@/lib/logger";
 import { assertRuntimeEnv } from "@/lib/env";
+import { enforceRuntimeDbSecurity } from "@/lib/ops/enforce-runtime-db-security";
 import { sanitizeSentryEvent } from "@/lib/error-sanitizer";
 import { classifyError } from "@/lib/error-taxonomy";
 import { redisConnection as connection } from "@/lib/redis-connection";
@@ -76,6 +77,7 @@ function assertNotServerless() {
 
 assertNotServerless();
 assertRuntimeEnv("worker");
+await enforceRuntimeDbSecurity();
 
 // Processo separado do web — precisa do próprio Sentry.init (não passa
 // pela instrumentação do Next.js). dsn ausente = no-op seguro. Mesmo

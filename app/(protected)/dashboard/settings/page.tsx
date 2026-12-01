@@ -24,6 +24,7 @@ import { ImpressumForm } from "./impressum-form";
 import { DirectoryListingForm } from "./directory-listing-form";
 import { CoverImageForm } from "./cover-image-form";
 import { QuoteRequestsSection } from "./quote-requests-section";
+import { AppearanceSection } from "./appearance-section";
 
 export default async function SettingsPage({
   searchParams,
@@ -76,6 +77,7 @@ export default async function SettingsPage({
             <TabsTrigger value="legal">{t("tabLegal")}</TabsTrigger>
             <TabsTrigger value="directory">{t("tabDirectory")}</TabsTrigger>
             <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
+            <TabsTrigger value="appearance">{t("tabAppearance")}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -139,8 +141,6 @@ export default async function SettingsPage({
                         representedBy: impressum.representedBy ?? "",
                         phone: impressum.phone ?? "",
                         email: impressum.email ?? "",
-                        registerCourt: impressum.registerCourt ?? "",
-                        registerNumber: impressum.registerNumber ?? "",
                         vatId: impressum.vatId ?? "",
                       }
                     : null
@@ -191,6 +191,14 @@ export default async function SettingsPage({
 
         <TabsContent value="security" className="mt-6">
           <SecuritySection twoFactorEnabled={!!session.user.twoFactorEnabled} hasPassword={hasPassword} />
+        </TabsContent>
+
+        <TabsContent value="appearance" className="mt-6">
+          <Card>
+            <CardContent>
+              <AppearanceSection />
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </PageContainer>

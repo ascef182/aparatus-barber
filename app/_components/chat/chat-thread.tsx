@@ -1,9 +1,10 @@
 "use client";
 
 import { isSameDay, isToday, isYesterday, format } from "date-fns";
-import { enUS, pt, de } from "date-fns/locale";
+import { enUS, pt } from "date-fns/locale";
 import { Avatar, AvatarFallback, AvatarImage } from "@/app/_components/ui/avatar";
 import { cn } from "@/lib/utils";
+import type { AppLocale } from "@/i18n/locales";
 
 export type ChatMessage = {
   id: string;
@@ -19,7 +20,7 @@ type ChatLabels = {
   read: string;
 };
 
-const DATE_FNS_LOCALES = { en: enUS, pt, de } as const;
+const DATE_FNS_LOCALES = { en: enUS, pt } as const;
 
 // Mensagens consecutivas do mesmo lado, dentro dessa janela, ficam
 // agrupadas (colam, sem repetir avatar) — mesmo padrão WhatsApp/iMessage.
@@ -34,7 +35,7 @@ function initials(name: string): string {
     .join("");
 }
 
-function dayDividerLabel(date: Date, locale: "en" | "pt" | "de", labels: ChatLabels): string {
+function dayDividerLabel(date: Date, locale: AppLocale, labels: ChatLabels): string {
   if (isToday(date)) return labels.today;
   if (isYesterday(date)) return labels.yesterday;
   return format(date, "d MMM", { locale: DATE_FNS_LOCALES[locale] });
@@ -53,7 +54,7 @@ export function ChatThread({
   otherPartyName: string;
   otherPartyImage?: string | null;
   otherPartyReadAt: string | null;
-  locale: "en" | "pt" | "de";
+  locale: AppLocale;
   labels: ChatLabels;
   emptyLabel?: string;
 }) {

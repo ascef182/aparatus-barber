@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
       ...cities.map((city) => ({ loc: getRootUrl(`/find/${encodeURIComponent(city)}`) })),
       { loc: getRootUrl("/privacy") },
       { loc: getRootUrl("/terms") },
-      { loc: getRootUrl("/impressum") },
+      { loc: getRootUrl("/empresa") },
       { loc: getRootUrl("/dpa") },
     ];
   }

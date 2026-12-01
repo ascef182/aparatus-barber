@@ -26,7 +26,7 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="border-border bg-background border-t px-6 py-24"
+      className="scroll-mt-28 px-4 py-20 sm:px-8"
     >
       <div className="mx-auto max-w-3xl">
         <Reveal>

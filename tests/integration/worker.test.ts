@@ -20,7 +20,7 @@ function booking(
     service: { name: "Corte" },
     organization: {
       name: "Barbearia X",
-      defaultLocale: "de",
+      defaultLocale: "pt",
       timezone: "Europe/Berlin",
     },
     ...overrides,
@@ -44,7 +44,7 @@ describe("worker de notificações — construção/supressão de e-mail", () =>
       booking({
         organization: {
           name: "Barbearia X",
-          defaultLocale: "de",
+          defaultLocale: "pt",
           timezone: "Europe/Berlin",
         },
       }),
@@ -70,18 +70,11 @@ describe("worker de notificações — construção/supressão de e-mail", () =>
   });
 
   test("cancelamento e expiração são enviados independente do status atual", () => {
-    expect(
-      buildNotificationEmail(
-        { bookingId: "b1", type: "cancellation" },
-        booking({ status: "CANCELLED" }),
-      ),
-    ).not.toBeNull();
-    expect(
-      buildNotificationEmail(
-        { bookingId: "b1", type: "expired" },
-        booking({ status: "CANCELLED" }),
-      ),
-    ).not.toBeNull();
+    const cancellation = buildNotificationEmail({ bookingId: "b1", type: "cancellation" }, booking({ status: "CANCELLED" }));
+    expect(cancellation).toMatchObject({ to: "cliente@example.com", subject: "Sua reserva foi cancelada" });
+    expect(cancellation?.text).toContain("Corte");
+    const expired = buildNotificationEmail({ bookingId: "b1", type: "expired" }, booking({ status: "CANCELLED" }));
+    expect(expired).toMatchObject({ to: "cliente@example.com", subject: "Sua reserva expirou" });
   });
 
   test("confirmação anexa um .ics pra adicionar ao calendário", () => {

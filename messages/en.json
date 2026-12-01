@@ -75,14 +75,12 @@
     "step2Title": "Public and legal information",
     "phonePlaceholder": "Phone (optional, visible to customers)",
     "descriptionPlaceholder": "Short description of your business (optional)",
-    "impressumLegend": "Impressum — required to operate in Germany",
+    "impressumLegend": "Company details (shown on your business's public page)",
     "legalNamePlaceholder": "Legal business name",
     "representedByPlaceholder": "Legal representative (optional)",
     "contactEmailPlaceholder": "Contact email (optional)",
-    "countryPlaceholder": "Country (ISO-2, e.g. DE)",
-    "registerCourtPlaceholder": "Register court (optional)",
-    "registerNumberPlaceholder": "Register number (optional)",
-    "vatIdPlaceholder": "VAT ID (optional)",
+    "countryPlaceholder": "Country (ISO-2, e.g. BR)",
+    "vatIdPlaceholder": "CNPJ (optional)",
     "claimTitle": "Create your account",
     "claimSubtitle": "Use the email you paid with to create your access.",
     "emailLabel": "Email",
@@ -95,7 +93,7 @@
     "accountExistsNotice": "This email already has an account — sign in with your password.",
     "toggleToSignUp": "No account? Create one",
     "toggleToSignIn": "Already have an account? Sign in",
-    "dpaCheckboxLabel": "I accept the Data Processing Agreement (DPA)",
+    "dpaCheckboxLabel": "I have read and accept the Personal Data Processing Agreement (DPA, LGPD)",
     "lockedEmailHint": "This is the email used at payment — it will be your account login.",
     "missingSessionTitle": "Start by choosing a plan",
     "missingSessionBody": "This page continues your signup after payment. Pick a plan first and you'll come back here automatically.",
@@ -129,7 +127,6 @@
     "comingSoon": "Online booking coming soon.",
     "suspended": "Booking temporarily unavailable.",
     "trialExpired": "Booking temporarily unavailable. The business owner needs to subscribe to a plan to continue.",
-    "impressumRequired": "Online booking is temporarily unavailable. The business owner needs to finish the legal setup (Impressum) first.",
     "bookingSuccessBanner": "Payment confirmed! Your booking is secured.",
     "bookingCanceledBanner": "Payment canceled. You can try booking again.",
     "impressum": {
@@ -195,7 +192,21 @@
       "saved": "Profile updated!",
       "saveError": "Could not save your profile.",
       "marketingConsentLabel": "I want to receive reminders and news by email",
-      "marketingConsentHint": "Without this checked, you'll only get essential emails about your own bookings."
+      "marketingConsentHint": "Without this checked, you'll only get essential emails about your own bookings.",
+      "privacyTitle": "Your data (LGPD)",
+      "privacyHint": "You can download a copy of your data or ask for it to be deleted, at this business and at any other where you have an account.",
+      "exportCta": "Download my data",
+      "exporting": "Preparing...",
+      "exportError": "Could not download your data.",
+      "eraseCta": "Delete my data",
+      "eraseConfirmTitle": "Delete your data?",
+      "eraseConfirmBody": "Your customer record is anonymized at every business and, if you are not on the team of any, your account is deleted. Booking and payment records stay without identifying you, for the period required by law. This cannot be undone.",
+      "eraseConfirmCta": "Yes, delete my data",
+      "eraseCancel": "Cancel",
+      "erasing": "Deleting...",
+      "eraseError": "Could not delete your data.",
+      "eraseTooMany": "Too many requests. Try again in 24 hours.",
+      "erased": "Your data has been deleted."
     },
     "coupons": {
       "title": "Coupons",
@@ -282,7 +293,10 @@
       "settings": "Settings",
       "billing": "Billing",
       "coupons": "Coupons",
-      "messages": "Messages"
+      "messages": "Messages",
+      "groupMenu": "Menu",
+      "groupGeneral": "General",
+      "more": "More"
     },
     "layout": {
       "readOnly": "Read-only",
@@ -295,7 +309,16 @@
       "greeting": "Hi, {name}",
       "searchPlaceholder": "Search customers...",
       "notifications": "Notifications",
-      "noNotifications": "No notifications yet."
+      "noNotifications": "No notifications yet.",
+      "bookingPage": "Your booking page",
+      "openPage": "Open page",
+      "mainNav": "Main navigation",
+      "status": {
+        "TRIALING": "Trial",
+        "ACTIVE": "Active",
+        "PAST_DUE": "Past due",
+        "CANCELED": "Canceled"
+      }
     },
     "error": {
       "title": "This page couldn't load",
@@ -323,6 +346,7 @@
       "signingOut": "Signing out...",
       "theme": "Toggle theme",
       "signOutError": "Couldn't sign out. Please try again.",
+      "close": "Close",
       "profile": "My profile"
     },
     "tour": {
@@ -347,7 +371,7 @@
       },
       "settings": {
         "title": "Settings",
-        "body": "Booking rules, Impressum, team, and account security all live here."
+        "body": "Booking rules, company details, team, and account security all live here."
       }
     },
     "agenda": {
@@ -364,6 +388,34 @@
       "paymentRecorded": "Payment recorded.",
       "operationError": "Could not update the appointment.",
       "noAppointments": "No appointments",
+      "description": "This week's bookings, in one place.",
+      "viewLabel": "View",
+      "viewWeek": "Week",
+      "viewBoard": "Board",
+      "colPending": "Pending",
+      "colConfirmed": "Confirmed",
+      "colCompleted": "Completed",
+      "colNoShow": "No-shows",
+      "viewMonth": "Month",
+      "calendarLabel": "Month calendar",
+      "comingUp": "Coming up",
+      "noUpcoming": "No upcoming bookings.",
+      "moreCount": "+{count} more",
+      "nothingScheduled": "Nothing booked for this day.",
+      "legendLabel": "Status legend",
+      "ariaDay": "{date}, {count, plural, =0 {no bookings} one {# booking} other {# bookings}}",
+      "todayBadge": "Today",
+      "dropHere": "Nothing here",
+      "boardHint": "Drag a card to Completed or No-shows, or use the card buttons.",
+      "notAllowed": "That move isn't allowed.",
+      "countOne": "{count} booking",
+      "countMany": "{count} bookings",
+      "statusPENDING_PAYMENT": "Awaiting payment",
+      "statusPENDING": "Pending",
+      "statusCONFIRMED": "Confirmed",
+      "statusCOMPLETED": "Completed",
+      "statusCANCELLED": "Cancelled",
+      "statusNO_SHOW": "No-show",
       "addWalkIn": "Add walk-in",
       "referencePhotosTooltip": "Reference photos sent by the customer",
       "newBooking": {
@@ -427,7 +479,10 @@
       "nextStep": "Next step",
       "noShowPrompt": "There are no-shows in this period. Use the records to identify customers who need earlier confirmation.",
       "healthyPrompt": "Operations are on track. Follow the Agenda to anticipate upcoming appointments.",
-      "viewAgenda": "View agenda"
+      "viewAgenda": "View agenda",
+      "statusMix": "Booking progress",
+      "statusMixCenter": "completed",
+      "upcoming": "Open"
     },
     "billing": {
       "settingsLabel": "Settings",
@@ -611,6 +666,18 @@
       "tabLegal": "Legal",
       "tabDirectory": "Directory",
       "tabSecurity": "Security",
+      "tabAppearance": "Appearance",
+      "appearanceTitle": "Appearance",
+      "appearanceDescription": "Theme and accent re-tint the whole dashboard.",
+      "themeLabel": "Theme",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "accentLabel": "Accent color",
+      "accentforest": "Forest",
+      "accentocean": "Ocean",
+      "accentteal": "Teal",
+      "accentember": "Ember",
+      "accentNote": "Saved in this browser.",
       "bookingSettings": "Booking settings",
       "slotGranularity": "Slot granularity (min)",
       "minLeadTime": "Minimum lead time (min)",
@@ -665,23 +732,21 @@
       "removeMemberConfirmTitle": "Remove team member?",
       "removeMemberConfirmBody": "{name} loses dashboard access immediately. This can't be undone.",
       "removeMemberCancel": "Cancel",
-      "impressumTitle": "Impressum",
-      "impressumHint": "Required to operate in Germany — without it, public booking is blocked for locations with country DE.",
+      "impressumTitle": "Company details",
+      "impressumHint": "Your business's legal name, address, contact and CNPJ, shown on your public company details page.",
       "impressumLegalName": "Legal name",
       "impressumAddress": "Address",
       "impressumPostalCode": "Postal code",
       "impressumCity": "City",
-      "impressumCountry": "Country (ISO-2, e.g. DE)",
+      "impressumCountry": "Country (ISO-2, e.g. BR)",
       "impressumRepresentedBy": "Legal representative",
       "impressumPhone": "Phone",
       "impressumEmail": "Email",
-      "impressumRegisterCourt": "Register court",
-      "impressumRegisterNumber": "Register number",
-      "impressumVatId": "VAT ID",
-      "impressumSave": "Save Impressum",
+      "impressumVatId": "CNPJ (e.g. 00.000.000/0000-00)",
+      "impressumSave": "Save company details",
       "impressumSaving": "Saving...",
-      "impressumSaved": "Impressum saved.",
-      "impressumSaveError": "Failed to save Impressum.",
+      "impressumSaved": "Company details saved.",
+      "impressumSaveError": "Failed to save company details.",
       "directoryTitle": "Public directory",
       "directoryToggleLabel": "List my business in the public directory",
       "directoryToggleHelp": "Lets customers find your business by city at bladiq.com/find.",
@@ -719,7 +784,7 @@
       "yourPassword": "Your password",
       "passwordOptionalHint": "Leave blank if you signed in with Google.",
       "continueLabel": "Continue",
-      "addManually": "Add manually in your authenticator app (Google Authenticator, Authy...):",
+      "addManually": "Can't scan? Enter this code manually in your authenticator app:",
       "backupCodesHint": "Backup codes — keep them somewhere safe, each works only once:",
       "sixDigitCode": "6-digit code",
       "confirm": "Confirm",
@@ -727,7 +792,9 @@
       "invalidCode": "Invalid code. Please try again.",
       "twoFactorEnabled": "Two-factor authentication enabled.",
       "twoFactorDisabled": "Two-factor authentication disabled.",
-      "disablePrompt": "Enter your password to disable 2FA:"
+      "disablePrompt": "Enter your password to disable 2FA:",
+      "scanQr": "Scan the QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, Authy...).",
+      "qrAlt": "QR code to set up your authenticator"
     },
     "coupons": {
       "eyebrow": "Marketing",
@@ -886,64 +953,92 @@
   },
   "landing": {
     "nav": {
+      "product": "Product",
+      "howItWorks": "How it works",
       "features": "Features",
       "pricing": "Pricing",
       "faq": "FAQ",
-      "cta": "Start free trial",
-      "startFree": "Start for free",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "startFree": "Start free"
     },
     "hero": {
-      "badge": "Coming soon: AI-powered service",
-      "titleLine1": "Your customer talks,",
-      "titleLine2": "AI books the appointment, in any language",
-      "subtitle": "We're building an AI that talks with your customers in Portuguese, English, or German and books the right time for them. In the meantime, start free with your own complete online booking page.",
+      "titleAccent": "A full calendar,",
+      "titleRest": "clients who book themselves and fewer no-shows",
+      "subtitle": "Give your business its own booking page. Clients pick a service and a time, pay the deposit, and your calendar updates instantly. Built for barbershops, salons, nail studios and any business that runs on appointments.",
       "ctaPrimary": "Start free trial",
       "ctaSecondary": "See how it works",
-      "trustGdpr": "LGPD-compliant",
-      "trustStripe": "Payments via Stripe",
-      "trustLanguages": "Portuguese · English · German",
-      "tabs": {
-        "booking": {
-          "label": "Booking",
-          "title": "Pick a time",
-          "subtitle": "Customers book in a few taps, no account needed."
-        },
-        "availability": {
-          "label": "Availability",
-          "title": "Always in sync",
-          "subtitle": "Working hours, absences, and closed periods update in real time."
-        },
-        "payments": {
-          "label": "Payments",
-          "title": "Get paid your way",
-          "subtitle": "Deposit, full prepayment, or pay on-site: you choose per service."
-        },
-        "team": {
-          "label": "Team",
-          "title": "Everyone in one place",
-          "subtitle": "Invite staff with role-based access to bookings and settings."
-        }
+      "note": "7 days free, no credit card. Payments via Stripe and LGPD compliance.",
+      "mockup": {
+        "badge": "Real screenshots of the app, with sample data",
+        "altDashboard": "BladIQ dashboard with revenue, average ticket, occupancy and team performance",
+        "altBoard": "Schedule board by status: pending, confirmed, completed and no-shows"
       }
     },
     "features": {
-      "title": "Everything your business needs",
-      "subtitle": "One complete platform: no spreadsheets, WhatsApp groups, or disconnected tools.",
-      "agendaTitle": "A schedule under control",
-      "agendaBody": "See bookings, confirmations, and no-shows in one place, no WhatsApp group or notebook to check. You know who's coming, when, and with whom, all day long.",
-      "bookingTitle": "Simple booking for customers",
-      "bookingBody": "Customers pick a service and time and confirm on the spot, no calls, no back-and-forth messages. Availability updates in real time, so no one gets double-booked.",
-      "managementTitle": "Manage the business in one place",
-      "managementBody": "Invite managers, professionals, and receptionists with role-based access: everyone sees only what they need. You stay in control of the whole business, even when you're not there all day."
+      "titleLead": "Everything your calendar needs",
+      "titleTail": "to run on its own",
+      "subtitle": "No more spreadsheets, notebooks or back-and-forth messages to book a time.",
+      "page": {
+        "title": "Your own booking page",
+        "body": "Clients choose a service, a professional and a time without calling, installing an app or creating an account."
+      },
+      "deposit": {
+        "title": "Deposits against no-shows",
+        "body": "Charge part of the price at booking and protect the time of clients who disappear. You set it per service."
+      },
+      "calendar": {
+        "title": "Live calendar",
+        "body": "See the day, the week and the month, move bookings between statuses, and never book two clients at the same time."
+      },
+      "team": {
+        "title": "Team access by role",
+        "body": "Invite managers, receptionists and professionals: everyone sees only what they need, and you stay in control."
+      },
+      "retention": {
+        "title": "Waitlist, coupons and win-back",
+        "body": "Fill empty slots, reward loyal clients and bring back the ones who stopped showing up."
+      },
+      "illustration": {
+        "slotsLabel": "Choose a time",
+        "depositLabel": "Deposit",
+        "depositStatus": "Paid",
+        "weekdayHint": "Today",
+        "roleManager": "Manager",
+        "roleReceptionist": "Reception",
+        "roleProfessional": "Professional",
+        "waitlistLabel": "Waitlist",
+        "couponLabel": "Coupon",
+        "winbackLabel": "Win-back",
+        "serviceCut": "Haircut",
+        "serviceBeard": "Beard trim",
+        "confirmed": "Confirmed"
+      }
     },
     "howItWorks": {
-      "title": "How it works",
-      "step1Title": "1. Start your free trial",
-      "step1Body": "7 days free, no credit card required.",
-      "step2Title": "2. Set up your business",
-      "step2Body": "Add your team, services, and working hours.",
-      "step3Title": "3. Share your link",
-      "step3Body": "Share your booking page and start taking reservations."
+      "titleLead": "From sign-up",
+      "titleTail": "to your first booking in 4 steps",
+      "subtitle": "Nothing to install and nobody to wait for: you set it up yourself.",
+      "step": "Step {number}",
+      "s1": {
+        "lead": "Start your",
+        "tail": "free trial",
+        "body": "7 days free, no credit card. Create your account and go straight to the dashboard."
+      },
+      "s2": {
+        "lead": "Add your",
+        "tail": "services and team",
+        "body": "Enter services, prices, professionals and working hours."
+      },
+      "s3": {
+        "lead": "Share",
+        "tail": "your link",
+        "body": "Your booking page lives at yourbusiness.bladiq.com. Share it on Instagram, Google and anywhere else."
+      },
+      "s4": {
+        "lead": "Receive",
+        "tail": "bookings and deposits",
+        "body": "Your calendar updates itself and the deposit is charged at booking, protecting your time."
+      }
     },
     "calculator": {
       "title": "How much are no-shows costing you?",
@@ -966,19 +1061,13 @@
       "q4": "Can my customers pay online?",
       "a4": "Yes, via Stripe: deposit, full prepayment, or pay-on-site, configurable per service.",
       "q5": "Does it work in other languages?",
-      "a5": "Yes, the dashboard and booking page are available in German, English, and Portuguese.",
+      "a5": "Yes, the dashboard and booking page are available in Portuguese and English.",
       "q6": "I don't have time to set this up. Who does it?",
       "a6": "Your page is ready in minutes: you set up services, staff, hours, and deposit rules yourself, no technical help needed.",
       "q7": "What if my clients don't want to book through the link?",
       "a7": "They don't need an app or an account, it's just a link. The migration kit includes ready-made messages to tell your existing clients. Anyone who prefers to keep booking by message still can: you add the booking in the dashboard.",
       "q8": "How does the guarantee work?",
       "a8": "If after {days} days on a paid plan, with your link published and deposits turned on, you don't receive a single online booking with a paid deposit, we refund that month and redo the setup with you."
-    },
-    "mobileShowcase": {
-      "title": "Your business, in everyone's pocket",
-      "subtitle": "The same dashboard your team uses on desktop, ready to go on any phone: check the schedule, add a customer, or confirm a booking from anywhere.",
-      "agendaLabel": "Schedule",
-      "teamLabel": "Team"
     },
     "finalCta": {
       "title": "Ready to modernize your business?",
@@ -994,33 +1083,28 @@
       "impressumLink": "Company Info",
       "privacyLink": "Privacy",
       "termsLink": "Terms",
-      "dpaLink": "DPA",
+      "dpaLink": "Data processing (DPA)",
       "copyright": "© {year} Bladiq. All rights reserved."
     },
-    "bookingExperience": {
-      "title": "Booking is fast for your customer",
-      "subtitle": "No app, no account required. Just pick, confirm, and it's on the schedule.",
-      "step1Title": "Pick the service",
-      "step1Body": "See the price and duration before continuing.",
-      "step2Title": "Pick the time",
-      "step2Body": "Real-time availability, no overbooking.",
-      "step3Title": "Confirm, and pay the deposit if needed",
-      "step3Body": "The booking goes straight into your schedule, with a deposit charged if you set that rule."
+    "trust": {
+      "lead": "Built for businesses that run on appointments: barbershops, salons, beauty studios and independent professionals.",
+      "commissionBadge": "0%",
+      "commissionText": "commission on the clients you bring",
+      "lgpdBadge": "LGPD",
+      "lgpdText": "data and consent handled in compliance",
+      "stripeBadge": "Stripe",
+      "stripeText": "payments and deposits processed securely"
     },
-    "mockup": {
-      "servicePlaceholder": "Selected service",
-      "customerPlaceholder": "Customer",
-      "depositLabel": "Deposit",
-      "statusConfirmed": "Confirmed",
-      "chooseSlotCta": "See times"
-    },
-    "bonusBenefits": {
-      "title": "Why choose Bladiq",
-      "trial": "7-day free trial, no card required",
-      "noCommission": "0% commission on your own customers",
-      "lgpd": "LGPD compliant",
-      "stripe": "Payments via Stripe",
-      "languages": "Portuguese, English, and German"
+    "audience": {
+      "titleLead": "For anyone who lives by",
+      "titleTail": "appointments",
+      "subtitle": "If your day revolves around a calendar, Bladiq gives your clients a way to book it themselves.",
+      "a1": "Barbershops",
+      "a2": "Hair salons",
+      "a3": "Nail studios",
+      "a4": "Beauty salons",
+      "a5": "Aesthetics and brow studios",
+      "a6": "Studios and independent professionals"
     }
   },
   "signIn": {
@@ -1071,7 +1155,7 @@
     "continueWith": "Continue with {name}",
     "searchPlaceholder": "Search by name or city",
     "bannerTitle": "Find and book at your own pace",
-    "bannerSubtitle": "Barbershops, salons, clinics, and more — all in one place.",
+    "bannerSubtitle": "Barbershops, salons, beauty studios and more, all in one place.",
     "featuredTitle": "Recommended",
     "resultsTitle": "Results",
     "categoriesAll": "All",

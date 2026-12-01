@@ -34,7 +34,7 @@ export function MobileNav({
         <button
           type="button"
           aria-label="Menu"
-          className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md p-2 transition-colors md:hidden"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md p-2 transition-colors lg:hidden"
         >
           <Menu className="size-5" />
         </button>

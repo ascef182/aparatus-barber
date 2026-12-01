@@ -1,13 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { ActionError, customerActionClient } from "@/lib/safe-action";
+import { ActionError, customerBookingActionClient } from "@/lib/safe-action";
 import { claimWaitlistSlot } from "@/lib/services/waitlist-service";
 import { createBookingUploadToken } from "@/lib/booking-upload-token";
 
 /** Reivindicar a vaga logado na área de conta — identidade vem da sessão
  * (ctx.user), mesmo padrão de createCustomerBooking. */
-export const claimWaitlistSlotAction = customerActionClient
+export const claimWaitlistSlotAction = customerBookingActionClient
   .inputSchema(z.object({ waitlistEntryId: z.uuid() }))
   .action(async ({ parsedInput, ctx }) => {
     try {

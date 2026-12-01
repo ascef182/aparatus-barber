@@ -10,6 +10,8 @@ import {
 } from "@/lib/services/booking-service";
 import { futureMondayAt, futureMondayISO } from "../helpers/future-date";
 import { tenantTimeToUtc } from "@/lib/dates";
+import { CURRENT_SETTINGS_VERSION } from "@/lib/rules/schemas";
+import { isSlotConflictError } from "@/lib/services/slot-conflict";
 
 const org = { id: randomUUID(), slug: `bkflow-${randomUUID().slice(0, 8)}` };
 let locationId: string;
@@ -141,9 +143,11 @@ describe("fluxo de booking", () => {
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
     const error = (rejected[0] as PromiseRejectedResult).reason;
-    // Postgres exclusion violation (23P01) — Prisma não mapeia para um
-    // código conhecido (ex.: P2002), a mensagem crua chega até o caller.
-    expect(String(error.message)).toMatch(/exclusion constraint/i);
+    // O Postgres recusa a perdedora de uma corrida de duas formas válidas, conforme o
+    // tempo: violação de exclusão (23P01) ou deadlock (40P01). O teste antigo exigia só a
+    // primeira e falhava de vez em quando. O que importa é: exatamente uma vence, e a
+    // outra é recusada POR CONFLITO (não por um erro qualquer como queda de conexão).
+    expect(isSlotConflictError(error), `erro inesperado: ${String(error.message)}`).toBe(true);
   });
 
   test("createBooking concorrente no mesmo slot: um sucesso, um erro amigável (não a mensagem crua do Postgres)", async () => {
@@ -163,7 +167,30 @@ describe("fluxo de booking", () => {
     expect(rejected).toHaveLength(1);
     const error = (rejected[0] as PromiseRejectedResult).reason;
     expect(String(error.message)).toBe("Este horário não está mais disponível.");
-    expect(String(error.message)).not.toMatch(/exclusion constraint/i);
+    expect(String(error.message)).not.toMatch(/exclusion constraint|deadlock/i);
+  });
+
+  test("estresse: 6 tentativas simultâneas no mesmo horário, em 5 rodadas: sempre uma vencedora e todas as outras com a mensagem amigável (nunca texto cru do Postgres)", async () => {
+    // Horas 19 a 23: nenhum outro teste deste arquivo usa estas (as outras ocupam 9 a 18).
+    for (const hour of [19, 20, 21, 22, 23]) {
+      const results = await Promise.allSettled(
+        Array.from({ length: 6 }, (_, n) =>
+          runWithTenant(org.id, () =>
+            createBooking({
+              serviceId: onSiteServiceId,
+              staffId,
+              startAt: at(hour),
+              customer: { name: `Guest Estresse ${hour}-${n}`, email: `estresse-${hour}-${n}@example.com` },
+            }),
+          ),
+        ),
+      );
+      const winners = results.filter((r) => r.status === "fulfilled");
+      const messages = results.filter((r): r is PromiseRejectedResult => r.status === "rejected").map((r) => String(r.reason.message));
+      expect(winners, `hora ${hour}`).toHaveLength(1);
+      expect([...new Set(messages)], `hora ${hour}`).toEqual(["Este horário não está mais disponível."]);
+      expect(await runWithTenant(org.id, () => db.booking.count({ where: { startAt: at(hour), status: { not: "CANCELLED" } } })), `hora ${hour}`).toBe(1);
+    }
   });
 
   test("reserva DASHBOARD (walk-in) confirma direto mesmo para serviço de pré-pagamento", async () => {
@@ -228,30 +255,61 @@ describe("fluxo de booking", () => {
     expect(cancelled.cancellationFeeInCents).toBe(0);
   });
 
-  test("cancelamento fora do prazo gratuito aplica taxa conforme regra do tenant", async () => {
-    const booking = await runWithTenant(org.id, () =>
+  /**
+   * Regras são append-only e a vigente é a mais recente: grava a regra, roda e,
+   * no fim, grava de novo a regra padrão (taxa 0), para os outros testes do
+   * arquivo, que dependem do padrão, não serem afetados.
+   */
+  async function withCancellationRule(cancellation: { feeType: "PERCENT" | "FIXED"; feeValue: number }, work: () => Promise<void>) {
+    const save = (rule: { feeType: "PERCENT" | "FIXED"; feeValue: number }) =>
+      runWithTenant(org.id, () =>
+        db.tenantSettings.create({
+          data: { organizationId: org.id, scope: "ORGANIZATION", version: CURRENT_SETTINGS_VERSION, createdBy: "test", data: { cancellation: { freeUntilHoursBefore: 24, ...rule } } },
+        }),
+      );
+    await save(cancellation);
+    try {
+      await work();
+    } finally {
+      await save({ feeType: "PERCENT", feeValue: 0 });
+    }
+  }
+
+  const bookingIn = (hours: number) =>
+    runWithTenant(org.id, () =>
       db.booking.create({
         data: {
-          organizationId: org.id,
-          locationId,
-          staffId,
-          serviceId: onSiteServiceId,
-          customerId,
-          // dentro de 24h (default freeUntilHoursBefore) -> taxa aplicada.
-          startAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
-          endAt: new Date(Date.now() + 2.5 * 60 * 60 * 1000),
-          status: "CONFIRMED",
-          priceInCents: 3000,
-          paymentMode: "ON_SITE",
-          paymentStatus: "NONE",
+          organizationId: org.id, locationId, staffId, serviceId: onSiteServiceId, customerId,
+          startAt: new Date(Date.now() + hours * 60 * 60 * 1000),
+          endAt: new Date(Date.now() + (hours + 0.5) * 60 * 60 * 1000),
+          status: "CONFIRMED", priceInCents: 3000, paymentMode: "ON_SITE", paymentStatus: "NONE",
         },
       }),
     );
-    const cancelled = await runWithTenant(org.id, () => cancelBooking(booking.id));
-    // default: feeType PERCENT, feeValue 0 -> fee 0 seria o caso sem regra
-    // customizada; aqui validamos que o cálculo roda e persiste um valor
-    // numérico consistente com a política (0 com defaults, nunca null).
-    expect(cancelled.cancellationFeeInCents).not.toBeNull();
+
+  test("cancelamento dentro das 24h aplica a taxa PERCENTUAL do tenant sobre o preço (50% de R$ 30,00 = R$ 15,00)", async () => {
+    await withCancellationRule({ feeType: "PERCENT", feeValue: 50 }, async () => {
+      const booking = await bookingIn(2);
+      const cancelled = await runWithTenant(org.id, () => cancelBooking(booking.id));
+      expect(cancelled.cancellationFeeInCents).toBe(1500);
+      expect(cancelled.status).toBe("CANCELLED");
+    });
+  });
+
+  test("cancelamento dentro das 24h aplica a taxa FIXA do tenant (R$ 7,00), e nunca mais que o preço", async () => {
+    await withCancellationRule({ feeType: "FIXED", feeValue: 700 }, async () => {
+      const booking = await bookingIn(3);
+      expect((await runWithTenant(org.id, () => cancelBooking(booking.id))).cancellationFeeInCents).toBe(700);
+    });
+    await withCancellationRule({ feeType: "FIXED", feeValue: 999_999 }, async () => {
+      const booking = await bookingIn(4);
+      expect((await runWithTenant(org.id, () => cancelBooking(booking.id))).cancellationFeeInCents).toBe(3000);
+    });
+  });
+
+  test("com a regra padrão (taxa 0) cancelar dentro das 24h não cobra nada", async () => {
+    const booking = await bookingIn(5);
+    expect((await runWithTenant(org.id, () => cancelBooking(booking.id))).cancellationFeeInCents).toBe(0);
   });
 
   test("cancelamento de booking já iniciado é rejeitado", async () => {

@@ -1,6 +1,10 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     await import("./sentry.server.config");
+    // Recusa subir em produção conectado como dono do banco, com BYPASSRLS ou
+    // com a senha padrão de app_runtime (lib/ops/runtime-db-guard.ts).
+    const { enforceRuntimeDbSecurity } = await import("./lib/ops/enforce-runtime-db-security");
+    await enforceRuntimeDbSecurity();
   }
   if (process.env.NEXT_RUNTIME === "edge") {
     await import("./sentry.edge.config");

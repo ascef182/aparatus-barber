@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateCompanyTaxId } from "@/lib/br/company-tax-id";
 
 /**
  * Schemas de input das actions de manage-operations.ts, extraídos para um
@@ -81,7 +82,17 @@ export const workingHourEntrySchema = z.object({ weekday: z.number().int().min(0
 export const staffWorkingHoursSchema = z.object({ staffId: z.uuid(), hours: z.array(workingHourEntrySchema) });
 export const closedPeriodSchema = z.object({ name: z.string().min(2).max(120), startAt: z.coerce.date(), endAt: z.coerce.date(), locationId: z.uuid().optional() });
 export const updateCustomerSchema = z.object({ id: z.uuid(), notes: z.string().max(2000).nullable(), isBlocked: z.boolean(), tags: z.array(z.string().trim().min(1).max(30)).max(10) });
-export const impressumSchema = z.object({ legalName: z.string().min(2).max(160), addressLine1: z.string().min(3).max(160), postalCode: z.string().min(3).max(12), city: z.string().min(2).max(80), country: z.string().length(2).default("DE"), representedBy: z.string().max(160).optional(), phone: z.string().max(40).optional(), email: z.email().optional(), registerCourt: z.string().max(120).optional(), registerNumber: z.string().max(60).optional(), vatId: z.string().max(40).optional() });
+const impressumBaseSchema = z.object({ legalName: z.string().min(2).max(160), addressLine1: z.string().min(3).max(160), postalCode: z.string().min(3).max(12), city: z.string().min(2).max(80), country: z.string().length(2).default("BR"), representedBy: z.string().max(160).optional(), phone: z.string().max(40).optional(), email: z.email().optional(), registerCourt: z.string().max(120).optional(), registerNumber: z.string().max(60).optional(), vatId: z.string().max(40).optional() });
+/** Para negócios do Brasil o `vatId` é o CNPJ (validado e formatado); outros países, texto livre. */
+export const impressumSchema = impressumBaseSchema
+  .superRefine((input, ctx) => {
+    const result = validateCompanyTaxId(input.country, input.vatId);
+    if (!result.valid) ctx.addIssue({ code: "custom", path: ["vatId"], message: result.message });
+  })
+  .transform((input) => {
+    const result = validateCompanyTaxId(input.country, input.vatId);
+    return { ...input, vatId: result.valid ? result.value : input.vatId };
+  });
 export const toggleDirectoryListingSchema = z.object({ isListed: z.boolean() });
 export const updateBusinessCategorySchema = z.object({
   category: z.enum(["BARBERSHOP", "HAIR_SALON", "NAIL_SALON", "BEAUTY_SALON", "MEDICAL", "DENTAL", "ELECTRICIAN", "CONSTRUCTION", "OTHER"]),

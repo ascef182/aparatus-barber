@@ -73,3 +73,8 @@ next-env.d.ts
 # plugins cache, etc.) ficou de fora do ignore anterior e vazava como
 # untracked em todo checkout.
 .claude/
+
+# teste de mutação (Stryker)
+.stryker-tmp
+reports/
+.stryker-tmp-integration

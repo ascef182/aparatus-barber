@@ -29,7 +29,7 @@ export const publicBookingCustomerSchema = z.object({
     .max(40, "Telefone pode ter no máximo 40 caracteres")
     .refine(v => safePhoneRegex.test(v), "Telefone contém caracteres inválidos")
     .optional(),
-  locale: z.enum(["de", "en", "pt"]).optional(),
+  locale: z.enum(["en", "pt"]).optional(),
 });
 
 export const createPublicBookingSchema = z.object({

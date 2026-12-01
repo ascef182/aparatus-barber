@@ -1,14 +1,21 @@
 import { getLocale } from "next-intl/server";
 import { GUARANTEE_DAYS, GUARANTEE_ENABLED } from "@/lib/marketing/offer";
+import { DPA_VERSION, DPO_EMAIL } from "@/lib/legal/data-processing";
 import { LegalPage } from "../legal-page";
 
+/**
+ * Termos de Serviço em português e inglês (o app só funciona nesses dois
+ * idiomas). A cláusula de proteção de dados remete ao Acordo de Tratamento de
+ * Dados Pessoais (/dpa), que traz o detalhe da LGPD.
+ * RASCUNHO TÉCNICO: revisar com advogado (docs/legal/revisao-lgpd-pendente.md).
+ */
 export default async function TermsPage() {
-  const locale = await getLocale();
+  const locale = (await getLocale()) === "en" ? "en" : "pt";
 
   if (locale === "en") {
     return (
       <LegalPage title="Terms of Service">
-        <p>Last updated: 2026-08-03.</p>
+        <p>Last updated: 2026-11-27.</p>
         <section>
           <h2>1. Service description</h2>
           <p>
@@ -24,7 +31,7 @@ export default async function TermsPage() {
             your plan at any time from the Customer Portal. Fees already charged are non-refundable, except where
             the law requires otherwise.
           </p>
-          {/* PENDENTE DE REVISÃO JURÍDICA — só publicado quando GUARANTEE_ENABLED for ligado. */}
+          {/* PENDENTE DE REVISÃO JURÍDICA: só publicado quando GUARANTEE_ENABLED for ligado. */}
           {GUARANTEE_ENABLED && (
             <p>
               Protected Chair Guarantee: if, within the first {GUARANTEE_DAYS} days of a paid plan, with the booking
@@ -38,8 +45,9 @@ export default async function TermsPage() {
           <h2>3. Tenant responsibilities</h2>
           <p>
             Tenants are responsible for the accuracy of their service listings, pricing, and staff information, and
-            for complying with the consumer-protection and data-protection laws that apply in their own
-            jurisdiction, including maintaining their own Legal Notice (Impressum) where legally required.
+            for complying with the consumer-protection and data-protection laws that apply to their business,
+            including keeping their company details (legal name, CNPJ, address and contact) up to date in their
+            settings.
           </p>
         </section>
         <section>
@@ -50,80 +58,35 @@ export default async function TermsPage() {
           </p>
         </section>
         <section>
-          <h2>5. Liability</h2>
+          <h2>5. Personal data protection (LGPD)</h2>
+          <p>
+            For the data of a tenant&apos;s end customers, the tenant is the controller and Bladiq is the operator,
+            under Brazilian Law No. 13.709/2018 (LGPD). That relationship is governed by the{" "}
+            <a href="/dpa">Personal Data Processing Agreement (DPA)</a>, version {DPA_VERSION}, which the tenant accepts at
+            signup and which is part of these Terms. For the tenant&apos;s own account data, Bladiq is the controller,
+            as described in the <a href="/privacy">Privacy Policy</a>.
+          </p>
+          <p>
+            The tenant must not record sensitive personal data (for example health data) on the platform, and is
+            responsible for having a legal basis for the data it enters and for informing its customers. Data subject
+            requests and security incidents are handled as set out in the DPA. Contact of the Data Protection
+            Officer: {DPO_EMAIL}.
+          </p>
+        </section>
+        <section>
+          <h2>6. Liability</h2>
           <p>
             The service is provided &ldquo;as is.&rdquo; To the extent permitted by law, Bladiq is not liable for
-            indirect or consequential damages arising from use of the platform.
+            indirect or consequential damages arising from use of the platform. This does not limit liability that
+            the LGPD or consumer law does not allow to be limited.
           </p>
         </section>
         <section>
-          <h2>6. Termination</h2>
+          <h2>7. Termination</h2>
           <p>
-            Either party may terminate the subscription at any time. After termination, booking data is retained
-            for the legally required fiscal retention period, even though the account itself is closed.
-          </p>
-        </section>
-      </LegalPage>
-    );
-  }
-
-  if (locale === "pt") {
-    return (
-      <LegalPage title="Termos de Serviço">
-        <p>Última atualização: 03.08.2026.</p>
-        <section>
-          <h2>1. Descrição do serviço</h2>
-          <p>
-            A Bladiq é uma plataforma de agendamento como serviço (SaaS) para negócios locais
-            (&ldquo;tenants&rdquo;). Ao assinar um plano — Starter, Growth ou Pro — o tenant pode gerenciar
-            serviços, equipe e agendamentos online no seu próprio subdomínio.
-          </p>
-        </section>
-        <section>
-          <h2>2. Assinaturas e cobrança</h2>
-          <p>
-            As assinaturas incluem um período de teste gratuito de 7 dias e renovam mensalmente via Stripe. Você
-            pode alterar ou cancelar seu plano a qualquer momento pelo Portal do Cliente. Valores já cobrados não
-            são reembolsáveis, exceto quando exigido por lei.
-          </p>
-          {/* PENDENTE DE REVISÃO JURÍDICA — só publicado quando GUARANTEE_ENABLED for ligado. */}
-          {GUARANTEE_ENABLED && (
-            <p>
-              Garantia Cadeira Protegida: se, nos primeiros {GUARANTEE_DAYS} dias de plano pago, com o link de
-              agendamento publicado e o sinal ativado em pelo menos um serviço, o tenant não receber nenhuma reserva
-              online com sinal pago, a Bladiq reembolsa a mensalidade daquele mês mediante solicitação e oferece um
-              novo setup assistido. A garantia vale uma vez por tenant.
-            </p>
-          )}
-        </section>
-        <section>
-          <h2>3. Responsabilidades do tenant</h2>
-          <p>
-            Os tenants são responsáveis pela exatidão dos seus serviços, preços e dados da equipe, e por cumprir as
-            leis de proteção ao consumidor e de proteção de dados aplicáveis à sua própria jurisdição — incluindo
-            manter seu próprio Aviso Legal (Impressum), quando exigido por lei.
-          </p>
-        </section>
-        <section>
-          <h2>4. Uso aceitável</h2>
-          <p>
-            Você não pode usar a plataforma para criar agendamentos fraudulentos, abusar da API pública de
-            agendamento, ou tentar contornar a limitação de taxa ou o isolamento entre tenants.
-          </p>
-        </section>
-        <section>
-          <h2>5. Responsabilidade</h2>
-          <p>
-            O serviço é fornecido &ldquo;no estado em que se encontra&rdquo;. Nos limites permitidos por lei, a
-            Bladiq não é responsável por danos indiretos ou consequenciais decorrentes do uso da plataforma.
-          </p>
-        </section>
-        <section>
-          <h2>6. Rescisão</h2>
-          <p>
-            Qualquer uma das partes pode encerrar a assinatura a qualquer momento. Após o encerramento, os dados de
-            agendamento são mantidos pelo período de retenção fiscal legalmente exigido, mesmo com a conta
-            encerrada.
+            Either party may terminate the subscription at any time. After termination, personal data is deleted or
+            anonymized as set out in clause 11 of the DPA; booking and payment records are kept without direct
+            identification for the period required by applicable law.
           </p>
         </section>
       </LegalPage>
@@ -131,61 +94,77 @@ export default async function TermsPage() {
   }
 
   return (
-    <LegalPage title="Allgemeine Geschäftsbedingungen">
-      <p>Stand: 03.08.2026.</p>
+    <LegalPage title="Termos de Serviço">
+      <p>Última atualização: 27.11.2026.</p>
       <section>
-        <h2>1. Leistungsbeschreibung</h2>
+        <h2>1. Descrição do serviço</h2>
         <p>
-          Bladiq ist eine SaaS-Buchungsplattform für lokale Unternehmen (&ldquo;Mandanten&rdquo;). Mit einem
-          Abonnement — Starter, Growth oder Pro — kann ein Mandant Services, Personal und Online-Buchungen auf der
-          eigenen Subdomain verwalten.
+          A Bladiq é uma plataforma de agendamento como serviço (SaaS) para negócios locais
+          (&ldquo;tenants&rdquo;). Ao assinar um plano (Starter, Growth ou Pro), o tenant pode gerenciar
+          serviços, equipe e agendamentos online no seu próprio subdomínio.
         </p>
       </section>
       <section>
-        <h2>2. Abonnement und Abrechnung</h2>
+        <h2>2. Assinaturas e cobrança</h2>
         <p>
-          Abonnements beinhalten eine 7-tägige kostenlose Testphase und verlängern sich monatlich über Stripe. Sie
-          können Ihren Plan jederzeit über das Kundenportal ändern oder kündigen. Bereits berechnete Gebühren sind,
-          soweit gesetzlich nicht anders vorgeschrieben, nicht erstattungsfähig.
+          As assinaturas incluem um período de teste gratuito de 7 dias e renovam mensalmente via Stripe. Você
+          pode alterar ou cancelar seu plano a qualquer momento pelo Portal do Cliente. Valores já cobrados não
+          são reembolsáveis, exceto quando exigido por lei.
         </p>
-        {/* PENDENTE DE REVISÃO JURÍDICA — só publicado quando GUARANTEE_ENABLED for ligado. */}
+        {/* PENDENTE DE REVISÃO JURÍDICA: só publicado quando GUARANTEE_ENABLED for ligado. */}
         {GUARANTEE_ENABLED && (
           <p>
-            Garantie Geschützter Stuhl: Erhält der Mandant in den ersten {GUARANTEE_DAYS} Tagen eines bezahlten
-            Plans, bei veröffentlichtem Buchungslink und aktivierter Anzahlung für mindestens eine Leistung, keine
-            einzige Online-Buchung mit bezahlter Anzahlung, erstattet Bladiq auf Anfrage die Gebühr dieses Monats
-            und bietet eine erneute begleitete Einrichtung an. Die Garantie gilt einmal pro Mandant.
+            Garantia Cadeira Protegida: se, nos primeiros {GUARANTEE_DAYS} dias de plano pago, com o link de
+            agendamento publicado e o sinal ativado em pelo menos um serviço, o tenant não receber nenhuma reserva
+            online com sinal pago, a Bladiq reembolsa a mensalidade daquele mês mediante solicitação e oferece um
+            novo setup assistido. A garantia vale uma vez por tenant.
           </p>
         )}
       </section>
       <section>
-        <h2>3. Pflichten der Mandanten</h2>
+        <h2>3. Responsabilidades do tenant</h2>
         <p>
-          Mandanten sind verantwortlich für die Richtigkeit ihrer Leistungsangaben, Preise und Personaldaten sowie
-          für die Einhaltung des in ihrer eigenen Rechtsordnung anwendbaren Verbraucher- und Datenschutzrechts —
-          einschließlich der Pflege eines eigenen Impressums, sofern gesetzlich vorgeschrieben.
+          Os tenants são responsáveis pela exatidão dos seus serviços, preços e dados da equipe, e por cumprir as
+          leis de defesa do consumidor e de proteção de dados aplicáveis ao seu negócio, incluindo manter
+          atualizados, nas configurações, os dados da sua empresa (razão social, CNPJ, endereço e contato).
         </p>
       </section>
       <section>
-        <h2>4. Zulässige Nutzung</h2>
+        <h2>4. Uso aceitável</h2>
         <p>
-          Die Plattform darf nicht für betrügerische Buchungen, Missbrauch der öffentlichen Buchungs-API oder
-          Versuche zur Umgehung von Rate-Limiting oder Mandantentrennung genutzt werden.
+          Você não pode usar a plataforma para criar agendamentos fraudulentos, abusar da API pública de
+          agendamento, ou tentar contornar a limitação de taxa ou o isolamento entre tenants.
         </p>
       </section>
       <section>
-        <h2>5. Haftung</h2>
+        <h2>5. Proteção de dados pessoais (LGPD)</h2>
         <p>
-          Der Dienst wird &ldquo;wie besehen&rdquo; bereitgestellt. Soweit gesetzlich zulässig, haftet Bladiq nicht
-          für mittelbare oder Folgeschäden aus der Nutzung der Plattform.
+          Quanto aos dados dos clientes finais do tenant, o tenant é o controlador e a Bladiq é a operadora, nos termos
+          da Lei nº 13.709/2018 (LGPD). Essa relação é regida pelo{" "}
+          <a href="/dpa">Acordo de Tratamento de Dados Pessoais (DPA)</a>, versão {DPA_VERSION}, que o tenant aceita no
+          cadastro e que integra estes Termos. Quanto aos dados da conta do próprio tenant, a Bladiq é a controladora,
+          conforme a <a href="/privacy">Política de Privacidade</a>.
+        </p>
+        <p>
+          O tenant não deve registrar dados pessoais sensíveis (por exemplo, dados de saúde) na plataforma, e é
+          responsável por ter base legal para os dados que insere e por informar seus clientes. Pedidos de titulares e
+          incidentes de segurança seguem o que está no DPA. Encarregado pelo tratamento de dados: {DPO_EMAIL}.
         </p>
       </section>
       <section>
-        <h2>6. Kündigung</h2>
+        <h2>6. Responsabilidade</h2>
         <p>
-          Beide Parteien können das Abonnement jederzeit kündigen. Nach Kündigung werden Buchungsdaten für den
-          gesetzlich vorgeschriebenen steuerlichen Aufbewahrungszeitraum weiter gespeichert, auch nach
-          Kontoschließung.
+          O serviço é fornecido &ldquo;no estado em que se encontra&rdquo;. Nos limites permitidos por lei, a
+          Bladiq não é responsável por danos indiretos ou consequenciais decorrentes do uso da plataforma. Isso não
+          limita a responsabilidade que a LGPD ou o Código de Defesa do Consumidor não permitam limitar.
+        </p>
+      </section>
+      <section>
+        <h2>7. Rescisão</h2>
+        <p>
+          Qualquer uma das partes pode encerrar a assinatura a qualquer momento. Após o encerramento, os dados pessoais
+          são eliminados ou anonimizados nos termos da cláusula 11 do DPA; os registros de reserva e de pagamento são
+          mantidos sem identificação direta pelo prazo exigido pela legislação aplicável.
         </p>
       </section>
     </LegalPage>

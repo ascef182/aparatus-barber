@@ -15,9 +15,8 @@ import {
 // Nome nativo (não traduzido) — um seletor de idioma deve mostrar cada
 // opção no próprio idioma, pra ser reconhecível independente do locale
 // atual da UI.
-const FLAG: Record<AppLocale, string> = { de: "🇩🇪", en: "🇬🇧", pt: "🇵🇹" };
+const FLAG: Record<AppLocale, string> = { en: "🇬🇧", pt: "🇧🇷" };
 const NATIVE_NAME: Record<AppLocale, string> = {
-  de: "Deutsch",
   en: "English",
   pt: "Português",
 };

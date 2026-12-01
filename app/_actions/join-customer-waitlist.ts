@@ -1,12 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { ActionError, customerActionClient } from "@/lib/safe-action";
+import { ActionError, customerBookingActionClient } from "@/lib/safe-action";
 import { joinWaitlist } from "@/lib/services/waitlist-service";
 
 /** Entrar na fila de espera logado na área de conta — identidade vem da
  * sessão (ctx.user), mesmo padrão de createCustomerBooking. */
-export const joinCustomerWaitlist = customerActionClient
+export const joinCustomerWaitlist = customerBookingActionClient
   .inputSchema(
     z.object({
       serviceId: z.uuid(),

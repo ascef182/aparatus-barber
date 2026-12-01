@@ -18,6 +18,7 @@ import { logAuditEvent } from "@/lib/services/audit-service";
 import { assertOwned } from "@/lib/authz";
 import { claimRefundApplication } from "@/lib/services/stripe-event-service";
 import { notifyMatchingWaitlistEntries } from "@/lib/services/waitlist-service";
+import { isSlotConflictError } from "@/lib/services/slot-conflict";
 
 export type CreateBookingInput = {
   serviceId: string;
@@ -178,7 +179,7 @@ export async function createBooking(input: CreateBookingInput) {
     // duas requisições passarem por ela para o mesmo slot, a constraint GIST
     // do banco (booking_no_overlap) rejeita a segunda. Sem este catch, a
     // mensagem crua do Postgres vazaria pro cliente final.
-    if (error instanceof Error && /exclusion constraint/i.test(error.message)) {
+    if (isSlotConflictError(error)) {
       throw new Error(SLOT_TAKEN_MESSAGE);
     }
     throw error;

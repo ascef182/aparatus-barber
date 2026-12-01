@@ -7,6 +7,7 @@ import { getOrganizationBySlug } from "@/lib/services/organization-service";
 import { runWithTenant } from "@/lib/tenant-context";
 import { findOrCreateCustomerForUser } from "@/lib/services/customer-service";
 import { ProfileForm } from "./profile-form";
+import { PrivacyRights } from "./privacy-rights";
 
 export default async function AccountProfilePage() {
   const requestHeaders = await headers();
@@ -39,6 +40,7 @@ export default async function AccountProfilePage() {
           initialPhone={customer.phone}
           initialMarketingConsent={customer.marketingConsentAt !== null}
         />
+        <PrivacyRights />
       </div>
     </section>
   );

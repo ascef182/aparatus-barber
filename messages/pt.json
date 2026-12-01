@@ -75,14 +75,12 @@
     "step2Title": "Informações públicas e legais",
     "phonePlaceholder": "Telefone (opcional, visível para clientes)",
     "descriptionPlaceholder": "Breve descrição do seu negócio (opcional)",
-    "impressumLegend": "Impressum — obrigatório para operar na Alemanha",
+    "impressumLegend": "Dados da empresa (aparecem na página pública do seu negócio)",
     "legalNamePlaceholder": "Razão social",
     "representedByPlaceholder": "Representante legal (opcional)",
     "contactEmailPlaceholder": "E-mail de contato (opcional)",
-    "countryPlaceholder": "País (ISO-2, ex.: DE)",
-    "registerCourtPlaceholder": "Registergericht (opcional)",
-    "registerNumberPlaceholder": "Registernummer (opcional)",
-    "vatIdPlaceholder": "USt-IdNr. (opcional)",
+    "countryPlaceholder": "País (ISO-2, ex.: BR)",
+    "vatIdPlaceholder": "CNPJ (opcional)",
     "claimTitle": "Criar sua conta",
     "claimSubtitle": "Use o e-mail do pagamento para criar seu acesso.",
     "emailLabel": "E-mail",
@@ -95,7 +93,7 @@
     "accountExistsNotice": "Este e-mail já tem uma conta — entre com sua senha.",
     "toggleToSignUp": "Não tem conta? Criar conta",
     "toggleToSignIn": "Já tem conta? Entrar",
-    "dpaCheckboxLabel": "Aceito o Acordo de Processamento de Dados (DPA)",
+    "dpaCheckboxLabel": "Li e aceito o Acordo de Tratamento de Dados Pessoais (DPA, LGPD)",
     "lockedEmailHint": "Este é o e-mail usado no pagamento — ele será o login da conta.",
     "missingSessionTitle": "Comece escolhendo um plano",
     "missingSessionBody": "Esta página continua seu cadastro depois do pagamento. Escolha um plano primeiro e você voltará para cá automaticamente.",
@@ -129,7 +127,6 @@
     "comingSoon": "Agendamento online em breve.",
     "suspended": "Agendamento temporariamente indisponível.",
     "trialExpired": "Agendamento temporariamente indisponível. O responsável pelo negócio precisa assinar um plano para continuar.",
-    "impressumRequired": "Agendamento online temporariamente indisponível. O responsável pelo negócio precisa concluir a configuração legal (Impressum).",
     "bookingSuccessBanner": "Pagamento confirmado! Sua reserva está garantida.",
     "bookingCanceledBanner": "Pagamento cancelado. Você pode tentar reservar novamente.",
     "impressum": {
@@ -195,7 +192,21 @@
       "saved": "Perfil atualizado!",
       "saveError": "Não foi possível salvar seu perfil.",
       "marketingConsentLabel": "Quero receber lembretes e novidades por e-mail",
-      "marketingConsentHint": "Sem isso marcado, você só recebe e-mails essenciais sobre suas próprias reservas."
+      "marketingConsentHint": "Sem isso marcado, você só recebe e-mails essenciais sobre suas próprias reservas.",
+      "privacyTitle": "Seus dados (LGPD)",
+      "privacyHint": "Você pode baixar uma cópia dos seus dados ou pedir a eliminação deles, neste negócio e nos outros em que você tem cadastro.",
+      "exportCta": "Baixar meus dados",
+      "exporting": "Preparando...",
+      "exportError": "Não foi possível baixar seus dados.",
+      "eraseCta": "Apagar meus dados",
+      "eraseConfirmTitle": "Apagar seus dados?",
+      "eraseConfirmBody": "Seu cadastro de cliente é anonimizado em todos os negócios e, se você não fizer parte da equipe de nenhum, sua conta é excluída. Os registros de reserva e de pagamento permanecem sem identificar você, pelo prazo exigido por lei. Não dá para desfazer.",
+      "eraseConfirmCta": "Sim, apagar meus dados",
+      "eraseCancel": "Cancelar",
+      "erasing": "Apagando...",
+      "eraseError": "Não foi possível apagar seus dados.",
+      "eraseTooMany": "Muitas solicitações. Tente novamente em 24 horas.",
+      "erased": "Seus dados foram apagados."
     },
     "coupons": {
       "title": "Cupons",
@@ -282,7 +293,10 @@
       "settings": "Configurações",
       "billing": "Billing",
       "coupons": "Cupons",
-      "messages": "Mensagens"
+      "messages": "Mensagens",
+      "groupMenu": "Menu",
+      "groupGeneral": "Geral",
+      "more": "Mais"
     },
     "layout": {
       "readOnly": "Somente leitura",
@@ -295,7 +309,16 @@
       "greeting": "Olá, {name}",
       "searchPlaceholder": "Buscar clientes...",
       "notifications": "Notificações",
-      "noNotifications": "Nenhuma notificação por aqui ainda."
+      "noNotifications": "Nenhuma notificação por aqui ainda.",
+      "bookingPage": "Sua página de reservas",
+      "openPage": "Abrir página",
+      "mainNav": "Navegação principal",
+      "status": {
+        "TRIALING": "Em teste",
+        "ACTIVE": "Ativo",
+        "PAST_DUE": "Pagamento pendente",
+        "CANCELED": "Cancelado"
+      }
     },
     "error": {
       "title": "Não foi possível carregar esta página",
@@ -323,6 +346,7 @@
       "signingOut": "Saindo...",
       "theme": "Alternar tema",
       "signOutError": "Não foi possível sair. Tente novamente.",
+      "close": "Fechar",
       "profile": "Meu perfil"
     },
     "tour": {
@@ -347,7 +371,7 @@
       },
       "settings": {
         "title": "Configurações",
-        "body": "Regras de reserva, Impressum, equipe e segurança da conta ficam aqui."
+        "body": "Regras de reserva, dados da empresa, equipe e segurança da conta ficam aqui."
       }
     },
     "agenda": {
@@ -364,6 +388,34 @@
       "paymentRecorded": "Pagamento registrado.",
       "operationError": "Não foi possível atualizar o agendamento.",
       "noAppointments": "Sem agendamentos",
+      "description": "Reservas da semana, em um só lugar.",
+      "viewLabel": "Visualização",
+      "viewWeek": "Semana",
+      "viewBoard": "Quadro",
+      "colPending": "Pendentes",
+      "colConfirmed": "Confirmados",
+      "colCompleted": "Concluídos",
+      "colNoShow": "Faltas",
+      "viewMonth": "Mês",
+      "calendarLabel": "Calendário do mês",
+      "comingUp": "Próximos",
+      "noUpcoming": "Nenhum agendamento a caminho.",
+      "moreCount": "+{count} mais",
+      "nothingScheduled": "Nada marcado para este dia.",
+      "legendLabel": "Legenda de status",
+      "ariaDay": "{date}, {count, plural, =0 {sem agendamentos} one {# agendamento} other {# agendamentos}}",
+      "todayBadge": "Hoje",
+      "dropHere": "Nada por aqui",
+      "boardHint": "Arraste um cartão para Concluídos ou Faltas, ou use os botões do cartão.",
+      "notAllowed": "Esse movimento não é permitido.",
+      "countOne": "{count} reserva",
+      "countMany": "{count} reservas",
+      "statusPENDING_PAYMENT": "Aguardando pagamento",
+      "statusPENDING": "Pendente",
+      "statusCONFIRMED": "Confirmado",
+      "statusCOMPLETED": "Concluído",
+      "statusCANCELLED": "Cancelado",
+      "statusNO_SHOW": "Faltou",
       "addWalkIn": "Adicionar walk-in",
       "referencePhotosTooltip": "Fotos de referência enviadas pelo cliente",
       "newBooking": {
@@ -427,7 +479,10 @@
       "nextStep": "Próximo passo",
       "noShowPrompt": "Há faltas no período. Use os registros para identificar clientes que precisam de confirmação antecipada.",
       "healthyPrompt": "A operação está em ordem. Acompanhe a Agenda para antecipar os próximos atendimentos.",
-      "viewAgenda": "Ver agenda"
+      "viewAgenda": "Ver agenda",
+      "statusMix": "Andamento dos agendamentos",
+      "statusMixCenter": "concluídos",
+      "upcoming": "Em aberto"
     },
     "billing": {
       "settingsLabel": "Configurações",
@@ -611,6 +666,18 @@
       "tabLegal": "Legal",
       "tabDirectory": "Diretório",
       "tabSecurity": "Segurança",
+      "tabAppearance": "Aparência",
+      "appearanceTitle": "Aparência",
+      "appearanceDescription": "O tema e o acento mudam as cores de todo o painel.",
+      "themeLabel": "Tema",
+      "themeLight": "Claro",
+      "themeDark": "Escuro",
+      "accentLabel": "Cor de destaque",
+      "accentforest": "Floresta",
+      "accentocean": "Oceano",
+      "accentteal": "Turquesa",
+      "accentember": "Brasa",
+      "accentNote": "Fica salvo neste navegador.",
       "bookingSettings": "Configurações de reserva",
       "slotGranularity": "Granularidade de horário (min)",
       "minLeadTime": "Antecedência mínima (min)",
@@ -665,23 +732,21 @@
       "removeMemberConfirmTitle": "Remover membro da equipe?",
       "removeMemberConfirmBody": "{name} perde o acesso ao painel imediatamente. Essa ação não pode ser desfeita.",
       "removeMemberCancel": "Cancelar",
-      "impressumTitle": "Impressum",
-      "impressumHint": "Obrigatório para operar na Alemanha — sem isso, o agendamento público fica bloqueado para filiais com país DE.",
+      "impressumTitle": "Dados da empresa",
+      "impressumHint": "Razão social, endereço, contato e CNPJ do seu negócio, exibidos na sua página pública de dados da empresa.",
       "impressumLegalName": "Razão social",
       "impressumAddress": "Endereço",
       "impressumPostalCode": "CEP",
       "impressumCity": "Cidade",
-      "impressumCountry": "País (ISO-2, ex.: DE)",
+      "impressumCountry": "País (ISO-2, ex.: BR)",
       "impressumRepresentedBy": "Representante legal",
       "impressumPhone": "Telefone",
       "impressumEmail": "E-mail",
-      "impressumRegisterCourt": "Registergericht",
-      "impressumRegisterNumber": "Registernummer",
-      "impressumVatId": "USt-IdNr.",
-      "impressumSave": "Salvar Impressum",
+      "impressumVatId": "CNPJ (ex.: 00.000.000/0000-00)",
+      "impressumSave": "Salvar dados da empresa",
       "impressumSaving": "Salvando...",
-      "impressumSaved": "Impressum salvo.",
-      "impressumSaveError": "Erro ao salvar Impressum.",
+      "impressumSaved": "Dados da empresa salvos.",
+      "impressumSaveError": "Erro ao salvar os dados da empresa.",
       "directoryTitle": "Diretório público",
       "directoryToggleLabel": "Listar meu negócio no diretório público",
       "directoryToggleHelp": "Permite que clientes encontrem seu negócio pela cidade em bladiq.com/find.",
@@ -719,7 +784,7 @@
       "yourPassword": "Sua senha",
       "passwordOptionalHint": "Deixe em branco se você entrou com o Google.",
       "continueLabel": "Continuar",
-      "addManually": "Adicione manualmente no seu app autenticador (Google Authenticator, Authy...):",
+      "addManually": "Não consegue escanear? Digite este código manualmente no app autenticador:",
       "backupCodesHint": "Códigos de backup — guarde em local seguro, cada um só funciona uma vez:",
       "sixDigitCode": "Código de 6 dígitos",
       "confirm": "Confirmar",
@@ -727,7 +792,9 @@
       "invalidCode": "Código inválido. Tente novamente.",
       "twoFactorEnabled": "Autenticação de dois fatores ativada.",
       "twoFactorDisabled": "Autenticação de dois fatores desativada.",
-      "disablePrompt": "Digite sua senha para desativar o 2FA:"
+      "disablePrompt": "Digite sua senha para desativar o 2FA:",
+      "scanQr": "Escaneie o QR code com o seu app autenticador (Google Authenticator, Microsoft Authenticator, Authy...).",
+      "qrAlt": "QR code para configurar o autenticador"
     },
     "coupons": {
       "eyebrow": "Marketing",
@@ -886,64 +953,92 @@
   },
   "landing": {
     "nav": {
-      "features": "Funcionalidades",
+      "product": "Produto",
+      "howItWorks": "Como funciona",
+      "features": "Recursos",
       "pricing": "Preços",
       "faq": "FAQ",
-      "cta": "Começar teste grátis",
-      "startFree": "Começar grátis",
-      "signIn": "Entrar"
+      "signIn": "Entrar",
+      "startFree": "Começar grátis"
     },
     "hero": {
-      "badge": "Em construção: atendimento com IA",
-      "titleLine1": "Seu cliente fala,",
-      "titleLine2": "a IA agenda em qualquer idioma",
-      "subtitle": "Estamos construindo uma IA que conversa com seus clientes em português, inglês ou alemão e agenda o horário certo por eles. Enquanto isso, comece grátis com sua página de agendamento online completa.",
+      "titleAccent": "Agenda cheia,",
+      "titleRest": "clientes que marcam sozinhos e menos faltas",
+      "subtitle": "Dê ao seu negócio uma página de reservas própria. O cliente escolhe serviço e horário, paga o sinal e a agenda se atualiza na hora. Para barbearias, salões, manicures e qualquer negócio que vive de horário marcado.",
       "ctaPrimary": "Começar teste grátis",
       "ctaSecondary": "Ver como funciona",
-      "trustGdpr": "Conforme LGPD",
-      "trustStripe": "Pagamentos via Stripe",
-      "trustLanguages": "Português · Inglês · Alemão",
-      "tabs": {
-        "booking": {
-          "label": "Agendamento",
-          "title": "Escolha um horário",
-          "subtitle": "Clientes agendam em poucos toques, sem precisar de conta."
-        },
-        "availability": {
-          "label": "Disponibilidade",
-          "title": "Sempre sincronizado",
-          "subtitle": "Horários, ausências e períodos fechados atualizam em tempo real."
-        },
-        "payments": {
-          "label": "Pagamentos",
-          "title": "Receba do seu jeito",
-          "subtitle": "Sinal, pagamento total ou no local: você escolhe por serviço."
-        },
-        "team": {
-          "label": "Equipe",
-          "title": "Todo mundo em um só lugar",
-          "subtitle": "Convide a equipe com acesso por papel a agenda e configurações."
-        }
+      "note": "7 dias grátis, sem cartão de crédito. Pagamentos via Stripe e conformidade com a LGPD.",
+      "mockup": {
+        "badge": "Capturas reais do app, com dados de exemplo",
+        "altDashboard": "Painel do BladIQ com receita, ticket médio, ocupação e desempenho da equipe",
+        "altBoard": "Agenda em quadro por status: pendentes, confirmados, concluídos e faltas"
       }
     },
     "features": {
-      "title": "Tudo que seu negócio precisa",
-      "subtitle": "Uma plataforma completa, sem depender de planilhas, grupos de WhatsApp ou sistemas soltos.",
-      "agendaTitle": "Uma agenda sob controle",
-      "agendaBody": "Veja reservas, confirmações e faltas em um só lugar, sem precisar checar grupo de WhatsApp ou caderno. Você sabe o dia inteiro quem vem, quando e com quem.",
-      "bookingTitle": "Reservas simples para os clientes",
-      "bookingBody": "O cliente escolhe serviço e horário e confirma na hora, sem ligação, sem ida e volta de mensagem. A disponibilidade atualiza em tempo real, então ninguém marca em cima de ninguém.",
-      "managementTitle": "Gestão do negócio em um só lugar",
-      "managementBody": "Convide gerentes, profissionais e recepcionistas com acesso por papel: cada um vê só o que precisa. Você mantém o controle do negócio inteiro, mesmo sem estar lá o dia todo."
+      "titleLead": "Tudo que sua agenda precisa",
+      "titleTail": "para funcionar sozinha",
+      "subtitle": "Chega de planilha, caderno e vai e vem de mensagens para marcar horário.",
+      "page": {
+        "title": "Sua página de reservas",
+        "body": "O cliente escolhe serviço, profissional e horário sem ligar, sem baixar app e sem criar conta."
+      },
+      "deposit": {
+        "title": "Sinal contra faltas",
+        "body": "Cobre uma parte do valor na reserva e proteja o horário de quem some. Você define por serviço."
+      },
+      "calendar": {
+        "title": "Agenda em tempo real",
+        "body": "Veja o dia, a semana e o mês, mova reservas entre status e nunca marque dois clientes no mesmo horário."
+      },
+      "team": {
+        "title": "Equipe com acesso por papel",
+        "body": "Convide gerentes, recepcionistas e profissionais: cada um vê só o que precisa, e você mantém o controle."
+      },
+      "retention": {
+        "title": "Lista de espera, cupons e reativação",
+        "body": "Preencha horários vagos, premie clientes fiéis e chame de volta quem parou de aparecer."
+      },
+      "illustration": {
+        "slotsLabel": "Escolha o horário",
+        "depositLabel": "Sinal",
+        "depositStatus": "Pago",
+        "weekdayHint": "Hoje",
+        "roleManager": "Gerente",
+        "roleReceptionist": "Recepção",
+        "roleProfessional": "Profissional",
+        "waitlistLabel": "Lista de espera",
+        "couponLabel": "Cupom",
+        "winbackLabel": "Reativação",
+        "serviceCut": "Corte",
+        "serviceBeard": "Barba",
+        "confirmed": "Confirmado"
+      }
     },
     "howItWorks": {
-      "title": "Como funciona",
-      "step1Title": "1. Comece o teste grátis",
-      "step1Body": "7 dias grátis, sem cartão de crédito necessário.",
-      "step2Title": "2. Configure seu negócio",
-      "step2Body": "Adicione equipe, serviços e horários de funcionamento.",
-      "step3Title": "3. Compartilhe seu link",
-      "step3Body": "Divulgue sua página de agendamento e comece a receber reservas."
+      "titleLead": "Do cadastro",
+      "titleTail": "à primeira reserva em 4 passos",
+      "subtitle": "Sem instalar nada e sem esperar por ninguém: você mesmo configura.",
+      "step": "Passo {number}",
+      "s1": {
+        "lead": "Comece o",
+        "tail": "teste grátis",
+        "body": "7 dias grátis, sem cartão de crédito. Crie sua conta e entre direto no painel."
+      },
+      "s2": {
+        "lead": "Cadastre",
+        "tail": "serviços e equipe",
+        "body": "Informe serviços, preços, profissionais e horários de atendimento."
+      },
+      "s3": {
+        "lead": "Compartilhe",
+        "tail": "seu link",
+        "body": "Sua página de reservas fica em seunegocio.bladiq.com. Divulgue no Instagram, no Google e onde quiser."
+      },
+      "s4": {
+        "lead": "Receba",
+        "tail": "reservas e sinais",
+        "body": "A agenda se atualiza sozinha e o sinal é cobrado na reserva, protegendo o seu horário."
+      }
     },
     "calculator": {
       "title": "Quanto a falta está te custando?",
@@ -966,19 +1061,13 @@
       "q4": "Meus clientes podem pagar online?",
       "a4": "Sim, via Stripe: depósito, pré-pagamento total ou pagamento no local, configurável por serviço.",
       "q5": "Funciona em outros idiomas?",
-      "a5": "Sim, o painel e a página de agendamento estão disponíveis em alemão, inglês e português.",
+      "a5": "Sim, o painel e a página de agendamento estão disponíveis em português e inglês.",
       "q6": "Não tenho tempo pra configurar. Quem faz isso?",
       "a6": "A página fica pronta em poucos minutos: você mesmo cadastra serviços, equipe, horários e a regra de sinal, sem precisar de ajuda técnica.",
       "q7": "E se meus clientes não quiserem agendar pelo link?",
       "a7": "Eles não precisam baixar app nem criar conta, é só um link. O kit de migração traz as mensagens prontas pra avisar quem já é cliente. Quem preferir continuar marcando por mensagem pode: você lança a reserva direto no painel.",
       "q8": "Como funciona a garantia?",
       "a8": "Se em {days} dias de plano pago, com o link publicado e o sinal ativado, você não receber nenhuma reserva online com sinal pago, devolvemos a mensalidade daquele mês e refazemos o setup com você."
-    },
-    "mobileShowcase": {
-      "title": "Seu negócio, no bolso de todo mundo",
-      "subtitle": "O mesmo painel que sua equipe usa no computador, pronto em qualquer celular: veja a agenda, cadastre um cliente ou confirme um horário de onde estiver.",
-      "agendaLabel": "Agenda",
-      "teamLabel": "Equipe"
     },
     "finalCta": {
       "title": "Pronto para modernizar seu negócio?",
@@ -994,33 +1083,28 @@
       "impressumLink": "Dados da Empresa",
       "privacyLink": "Privacidade",
       "termsLink": "Termos",
-      "dpaLink": "DPA",
+      "dpaLink": "Tratamento de dados (DPA)",
       "copyright": "© {year} Bladiq. Todos os direitos reservados."
     },
-    "bookingExperience": {
-      "title": "Agendar é rápido para o seu cliente",
-      "subtitle": "Sem aplicativo, sem conta obrigatória. Só escolher, confirmar e já está na agenda.",
-      "step1Title": "Escolhe o serviço",
-      "step1Body": "Vê o preço e a duração antes de continuar.",
-      "step2Title": "Escolhe o horário",
-      "step2Body": "Disponibilidade atualizada em tempo real, sem overbooking.",
-      "step3Title": "Confirma e, se precisar, paga o sinal",
-      "step3Body": "A reserva entra direto na sua agenda, com sinal cobrado quando você configurar essa regra."
+    "trust": {
+      "lead": "Feito para negócios que vivem de horário marcado: barbearias, salões, estúdios de beleza e profissionais autônomos.",
+      "commissionBadge": "0%",
+      "commissionText": "de comissão sobre os clientes que você traz",
+      "lgpdBadge": "LGPD",
+      "lgpdText": "dados e consentimento em conformidade",
+      "stripeBadge": "Stripe",
+      "stripeText": "pagamentos e sinal processados com segurança"
     },
-    "mockup": {
-      "servicePlaceholder": "Serviço selecionado",
-      "customerPlaceholder": "Cliente",
-      "depositLabel": "Depósito",
-      "statusConfirmed": "Confirmado",
-      "chooseSlotCta": "Ver horários"
-    },
-    "bonusBenefits": {
-      "title": "Por que escolher a Bladiq",
-      "trial": "7 dias de teste grátis, sem cartão",
-      "noCommission": "0% de comissão sobre seus clientes",
-      "lgpd": "Conforme a LGPD",
-      "stripe": "Pagamentos via Stripe",
-      "languages": "Português, inglês e alemão"
+    "audience": {
+      "titleLead": "Para quem vive de",
+      "titleTail": "horário marcado",
+      "subtitle": "Se o seu dia gira em torno de uma agenda, a Bladiq dá ao seu cliente um jeito de marcar sozinho.",
+      "a1": "Barbearias",
+      "a2": "Salões de cabelo",
+      "a3": "Manicure e pedicure",
+      "a4": "Salões de beleza",
+      "a5": "Estética e design de sobrancelhas",
+      "a6": "Estúdios e profissionais autônomos"
     }
   },
   "signIn": {
@@ -1071,7 +1155,7 @@
     "continueWith": "Continuar em {name}",
     "searchPlaceholder": "Pesquise por nome ou cidade",
     "bannerTitle": "Encontre e agende no seu ritmo",
-    "bannerSubtitle": "Barbearias, salões, clínicas e mais — tudo num só lugar.",
+    "bannerSubtitle": "Barbearias, salões, estúdios de beleza e mais, tudo num só lugar.",
     "featuredTitle": "Recomendados",
     "resultsTitle": "Resultados",
     "categoriesAll": "Todos",

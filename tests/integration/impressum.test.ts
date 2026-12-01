@@ -7,140 +7,88 @@ import { getImpressum, upsertImpressum } from "@/lib/services/impressum-service"
 import { createLocation } from "@/lib/services/location-service";
 
 /**
- * Cobre a peça de negócio testável isoladamente: CRUD do Impressum e a
- * condição de bloqueio consumida por app/t/[slug]/page.tsx (Location com
- * countryCode "DE" + ausência de TenantImpressum -> agendamento bloqueado).
- * O bloqueio em si (Server Component) não é testado aqui pela mesma razão
- * documentada em tests/integration/mfa-enforcement.test.ts.
+ * Dados da empresa (TenantImpressum) contra um Postgres real, com RLS:
+ * criar/atualizar, isolamento entre negócios e a gravação conjunta com a
+ * filial feita no onboarding. A validação do CNPJ fica nos testes dos schemas
+ * (tests/unit/company-tax-id.test.ts) e no E2E (tests/e2e/company-details.spec.ts).
  */
 
-const orgCrud = { id: randomUUID(), slug: `impressum-crud-${randomUUID().slice(0, 8)}` };
-const orgDeBlocked = { id: randomUUID(), slug: `impressum-de-blocked-${randomUUID().slice(0, 8)}` };
-const orgDeConfigured = { id: randomUUID(), slug: `impressum-de-ok-${randomUUID().slice(0, 8)}` };
-const orgNonDe = { id: randomUUID(), slug: `impressum-nonde-${randomUUID().slice(0, 8)}` };
-const allOrgIds = [orgCrud.id, orgDeBlocked.id, orgDeConfigured.id, orgNonDe.id];
+const orgA = { id: randomUUID(), slug: `empresa-a-${randomUUID().slice(0, 8)}` };
+const orgB = { id: randomUUID(), slug: `empresa-b-${randomUUID().slice(0, 8)}` };
+const orgIds = [orgA.id, orgB.id];
+
+const address = { addressLine1: "Rua das Flores, 100", postalCode: "01310-100", city: "São Paulo" };
 
 beforeAll(async () => {
   await prisma.organization.createMany({
-    data: allOrgIds.map((id, i) => ({ id, name: `Org ${i}`, slug: [orgCrud, orgDeBlocked, orgDeConfigured, orgNonDe][i].slug })),
+    data: [
+      { id: orgA.id, name: "Empresa A", slug: orgA.slug },
+      { id: orgB.id, name: "Empresa B", slug: orgB.slug },
+    ],
   });
-  await runWithPlatformScope(async () => {
-    await db.location.create({
-      data: { organizationId: orgDeBlocked.id, name: "Filial DE", addressLine1: "x", postalCode: "x", city: "x", countryCode: "DE" },
-    });
-    await db.location.create({
-      data: { organizationId: orgDeConfigured.id, name: "Filial DE", addressLine1: "x", postalCode: "x", city: "x", countryCode: "DE" },
-    });
-  });
-  await runWithTenant(orgDeConfigured.id, () =>
-    upsertImpressum({ legalName: "Barbearia DE OK GmbH", addressLine1: "Astraße 1", postalCode: "10115", city: "Berlin" }, "user-1"),
-  );
-  await runWithPlatformScope(() =>
-    db.location.create({
-      data: { organizationId: orgNonDe.id, name: "Filial AT", addressLine1: "x", postalCode: "x", city: "x", countryCode: "AT" },
-    }),
-  );
 });
 
 afterAll(async () => {
   await runWithPlatformScope(async () => {
-    await db.tenantImpressum.deleteMany({ where: { organizationId: { in: allOrgIds } } });
-    await db.location.deleteMany({ where: { organizationId: { in: allOrgIds } } });
+    await db.tenantImpressum.deleteMany({ where: { organizationId: { in: orgIds } } });
+    await db.location.deleteMany({ where: { organizationId: { in: orgIds } } });
   });
-  await prisma.organization.deleteMany({ where: { id: { in: allOrgIds } } });
+  await prisma.organization.deleteMany({ where: { id: { in: orgIds } } });
   await prisma.$disconnect();
 });
 
 describe("upsertImpressum / getImpressum", () => {
-  test("cria na primeira chamada, atualiza na segunda (mesma organizationId)", async () => {
-    await runWithTenant(orgCrud.id, () =>
-      upsertImpressum(
-        { legalName: "Barbearia GmbH", addressLine1: "Astraße 1", postalCode: "10115", city: "Berlin" },
-        "user-1",
-      ),
+  test("negócio sem dados cadastrados devolve null", async () => {
+    expect(await runWithTenant(orgA.id, getImpressum)).toBeNull();
+  });
+
+  test("cria na primeira chamada e atualiza na segunda (mesmo registro), com CNPJ", async () => {
+    const first = await runWithTenant(orgA.id, () =>
+      upsertImpressum({ legalName: "Barbearia Exemplo LTDA", ...address, vatId: "34.496.827/0001-50" }, "user-1"),
     );
-    const first = await runWithTenant(orgCrud.id, getImpressum);
-    expect(first?.legalName).toBe("Barbearia GmbH");
+    expect(first.country).toBe("BR"); // o padrão do banco é Brasil
+    expect(first.vatId).toBe("34.496.827/0001-50");
 
-    await runWithTenant(orgCrud.id, () =>
-      upsertImpressum(
-        { legalName: "Barbearia GmbH (renamed)", addressLine1: "Astraße 1", postalCode: "10115", city: "Berlin" },
-        "user-1",
-      ),
+    const second = await runWithTenant(orgA.id, () =>
+      upsertImpressum({ legalName: "Barbearia Exemplo ME", ...address, vatId: "11.222.333/0001-81" }, "user-2"),
     );
-    const updated = await runWithTenant(orgCrud.id, getImpressum);
-    expect(updated?.legalName).toBe("Barbearia GmbH (renamed)");
-    expect(updated?.id).toBe(first?.id);
+    expect(second.id).toBe(first.id);
+    expect(second).toMatchObject({ legalName: "Barbearia Exemplo ME", vatId: "11.222.333/0001-81", updatedBy: "user-2" });
+    expect(await runWithPlatformScope(() => db.tenantImpressum.count({ where: { organizationId: orgA.id } }))).toBe(1);
   });
 
-  test("getImpressum retorna null quando não configurado", async () => {
-    expect(await runWithTenant(orgNonDe.id, getImpressum)).toBeNull();
-  });
-});
-
-describe("condição de bloqueio (Location DE + sem Impressum)", () => {
-  async function isBlocked(organizationId: string) {
-    const hasGermanLocation =
-      (await runWithPlatformScope(() =>
-        db.location.count({ where: { organizationId, countryCode: "DE" } }),
-      )) > 0;
-    const impressum = await runWithTenant(organizationId, getImpressum);
-    return hasGermanLocation && !impressum;
-  }
-
-  test("org com filial DE sem Impressum -> bloqueado", async () => {
-    expect(await isBlocked(orgDeBlocked.id)).toBe(true);
-  });
-
-  test("org com filial DE E Impressum configurado -> não bloqueado", async () => {
-    expect(await isBlocked(orgDeConfigured.id)).toBe(false);
-  });
-
-  test("org sem filial DE -> nunca bloqueado, mesmo sem Impressum", async () => {
-    expect(await isBlocked(orgNonDe.id)).toBe(false);
+  test("um negócio nunca enxerga nem altera os dados do outro", async () => {
+    await runWithTenant(orgB.id, () => upsertImpressum({ legalName: "Empresa B LTDA", ...address }, "user-b"));
+    const seenByA = await runWithTenant(orgA.id, getImpressum);
+    const seenByB = await runWithTenant(orgB.id, getImpressum);
+    expect(seenByA?.legalName).toBe("Barbearia Exemplo ME");
+    expect(seenByB?.legalName).toBe("Empresa B LTDA");
+    expect(seenByB?.vatId).toBeNull();
   });
 });
 
 /**
- * Mimica exatamente o que app/_actions/create-organization.ts faz agora
- * dentro do runWithTenant do onboarding: createLocation (com phone/
- * description, coletados no passo 2 do wizard) + upsertImpressum na mesma
- * passada — cobre a razão de existir dessa mudança: o dono nunca deveria
- * ver o bloqueio na primeira visita à própria página pública.
+ * Mesma passada que app/_actions/create-organization.ts faz no onboarding:
+ * filial (com telefone e descrição do passo 2) e dados da empresa juntos.
  */
-describe("onboarding: location + Impressum na mesma passada (evita o bloqueio já na criação)", () => {
-  test("org recém-onboardada (DE) com phone/description e Impressum não fica bloqueada", async () => {
+describe("onboarding: filial e dados da empresa na mesma passada", () => {
+  test("grava os dois, com o telefone e a descrição na filial", async () => {
     const org = { id: randomUUID(), slug: `onboard-${randomUUID().slice(0, 8)}` };
     await prisma.organization.create({ data: { id: org.id, name: "Nova Barbearia", slug: org.slug } });
-
-    await runWithTenant(org.id, async () => {
-      await createLocation({
-        name: "Nova Barbearia", addressLine1: "Hauptstraße 1", postalCode: "10115", city: "Berlin",
-        countryCode: "DE", phone: "+49 30 1234567", description: "Cortes modernos no coração de Berlim.",
+    try {
+      await runWithTenant(org.id, async () => {
+        await createLocation({ name: "Nova Barbearia", ...address, countryCode: "BR", phone: "+55 11 93620-5799", description: "Cortes modernos no centro." });
+        await upsertImpressum({ legalName: "Nova Barbearia LTDA", ...address, country: "BR", vatId: "34.496.827/0001-50" }, "owner-1");
       });
-      await upsertImpressum(
-        { legalName: "Nova Barbearia GmbH", addressLine1: "Hauptstraße 1", postalCode: "10115", city: "Berlin", country: "DE" },
-        "owner-user-1",
-      );
-    });
-
-    const hasGermanLocation =
-      (await runWithPlatformScope(() =>
-        db.location.count({ where: { organizationId: org.id, countryCode: "DE" } }),
-      )) > 0;
-    const impressum = await runWithTenant(org.id, getImpressum);
-    expect(hasGermanLocation && !impressum).toBe(false);
-
-    const location = await runWithPlatformScope(() =>
-      db.location.findFirstOrThrow({ where: { organizationId: org.id } }),
-    );
-    expect(location.phone).toBe("+49 30 1234567");
-    expect(location.description).toBe("Cortes modernos no coração de Berlim.");
-
-    await runWithPlatformScope(async () => {
-      await db.tenantImpressum.deleteMany({ where: { organizationId: org.id } });
-      await db.location.deleteMany({ where: { organizationId: org.id } });
-    });
-    await prisma.organization.delete({ where: { id: org.id } });
+      const location = await runWithPlatformScope(() => db.location.findFirstOrThrow({ where: { organizationId: org.id } }));
+      expect(location).toMatchObject({ countryCode: "BR", phone: "+55 11 93620-5799", description: "Cortes modernos no centro." });
+      expect((await runWithTenant(org.id, getImpressum))?.vatId).toBe("34.496.827/0001-50");
+    } finally {
+      await runWithPlatformScope(async () => {
+        await db.tenantImpressum.deleteMany({ where: { organizationId: org.id } });
+        await db.location.deleteMany({ where: { organizationId: org.id } });
+      });
+      await prisma.organization.delete({ where: { id: org.id } });
+    }
   });
 });

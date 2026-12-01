@@ -82,7 +82,8 @@ export type PermissionCheck = {
 };
 
 export function isAppRole(role: string): role is AppRole {
-  return role in roles;
+  // Object.hasOwn, não `in`: `in` também enxerga o que o objeto herda ("constructor", "toString", "__proto__").
+  return Object.hasOwn(roles, role);
 }
 
 export function hasPermission(role: string, check: PermissionCheck): boolean {

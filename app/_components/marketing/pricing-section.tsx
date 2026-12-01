@@ -34,7 +34,7 @@ export async function PricingSection() {
   return (
     <section
       id="pricing"
-      className="border-border bg-background border-t px-6 py-24"
+      className="scroll-mt-28 px-4 py-20 sm:px-8"
     >
       <div className="mx-auto max-w-5xl">
         <Reveal className="mx-auto max-w-xl text-center">
@@ -72,7 +72,8 @@ export async function PricingSection() {
           </p>
         </Reveal>
 
-        <Reveal delay={0.15} className="mt-8 overflow-x-auto">
+        {/* pt-4: reserva o espaço do selo "recomendado" (absolute -top-3). O overflow-x-auto também corta o eixo vertical. */}
+        <Reveal delay={0.15} className="mt-4 overflow-x-auto pt-4">
           <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
             <caption className="sr-only">{t("gaTitle")}</caption>
             <thead>
@@ -100,7 +101,7 @@ export async function PricingSection() {
                       <p className="text-foreground text-lg font-semibold">
                         {t(nameKey)}
                       </p>
-                      <p className="text-muted-foreground mt-1 text-xs font-normal">
+                      <p className="text-muted-foreground mt-1 text-[13px] font-normal">
                         {t(taglineKey)}
                       </p>
                     </th>

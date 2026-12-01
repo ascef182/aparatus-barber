@@ -1,8 +1,7 @@
 import { createTranslator } from "next-intl";
-import { SUPPORTED_LOCALES, DEFAULT_LOCALE, type AppLocale } from "@/i18n/locales";
+import { toAppLocale, type AppLocale } from "@/i18n/locales";
 import en from "@/messages/en.json";
 import pt from "@/messages/pt.json";
-import de from "@/messages/de.json";
 
 /**
  * Tradutor de e-mail utilizável fora de um request Next.js (worker BullMQ é
@@ -11,15 +10,9 @@ import de from "@/messages/de.json";
  * teria comportamento de resolução diferente entre o bundler do Next e o
  * tsx do worker).
  */
-const MESSAGES = { en, pt, de } as const satisfies Record<AppLocale, unknown>;
-
-function resolveLocale(locale: string | null | undefined): AppLocale {
-  return (SUPPORTED_LOCALES as readonly string[]).includes(locale ?? "")
-    ? (locale as AppLocale)
-    : DEFAULT_LOCALE;
-}
+const MESSAGES = { en, pt } as const satisfies Record<AppLocale, unknown>;
 
 export function getEmailTranslator(locale: string | null | undefined) {
-  const resolved = resolveLocale(locale);
+  const resolved = toAppLocale(locale);
   return createTranslator({ locale: resolved, messages: MESSAGES[resolved], namespace: "emails" });
 }

@@ -1,3 +1,10 @@
+import { beforeEach, expect } from "vitest";
+
+// Todo teste precisa fazer pelo menos uma asserção: um teste que roda e não verifica nada passa sempre.
+beforeEach(() => {
+  expect.hasAssertions();
+});
+
 import { inject } from "vitest";
 
 // Roda antes do import dos arquivos de teste: o singleton lib/prisma lê

@@ -1,9 +1,8 @@
 /**
- * Aplica o tema escuro de marketing (.theme-marketing, ver app/globals.css)
- * às páginas públicas deste grupo (termos, privacidade, DPA, impressum,
- * diretório) — mesma paleta dark Spotify-style (#121212/#181818/#1ED760)
- * da landing em app/page.tsx, sem herdar o verde "Minimal Premium" do
- * dashboard autenticado. Conteúdo das páginas não muda.
+ * Páginas públicas deste grupo (termos, privacidade, DPA, dados da empresa,
+ * diretório). Usam os mesmos tokens do design system Fernly (app/globals.css)
+ * que o dashboard e a landing, então seguem o tema claro/escuro e o acento
+ * escolhidos. Conteúdo das páginas não muda.
  */
 export default function MarketingLayout({
   children,
@@ -11,7 +10,7 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="theme-marketing bg-background text-foreground min-h-screen">
+    <div className="bg-background text-foreground min-h-screen">
       {children}
     </div>
   );

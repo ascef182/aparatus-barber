@@ -11,6 +11,7 @@ import { Button } from "@/app/_components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/_components/ui/card";
 import { Input } from "@/app/_components/ui/input";
 import { PasswordInput } from "@/app/_components/ui/password-input";
+import { TotpQr } from "./totp-qr";
 
 function extractSecret(totpURI: string): string {
   try {
@@ -21,10 +22,10 @@ function extractSecret(totpURI: string): string {
 }
 
 /**
- * Autoenrollment de MFA (TOTP). Sem QR code (sem dependência nova) — o
- * segredo é mostrado para entrada manual no app autenticador, que todo
- * app relevante (Google/Microsoft/Authy...) suporta como alternativa ao
- * scan. Enforcement é hoje só um banner (ver dashboard/layout.tsx) — um
+ * Autoenrollment de MFA (TOTP). Mostra o QR code (gerado no navegador, ver
+ * totp-qr.tsx) para escanear no app autenticador e, como alternativa para
+ * quem não consegue escanear, o segredo para digitar à mão (todo app
+ * relevante, Google/Microsoft/Authy..., suporta os dois). Enforcement é hoje só um banner (ver dashboard/layout.tsx) — um
  * redirect obrigatório sem esse fluxo já validado em produção arriscaria
  * trancar owners fora do próprio dashboard.
  *
@@ -51,6 +52,7 @@ export function SecuritySection({
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [secret, setSecret] = useState<string | null>(null);
+  const [totpUri, setTotpUri] = useState<string | null>(null);
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
   const [enabled, setEnabled] = useState(twoFactorEnabled);
   const [isPending, setIsPending] = useState(false);
@@ -93,6 +95,7 @@ export function SecuritySection({
       return;
     }
     setSecret(extractSecret(result.data.totpURI));
+    setTotpUri(result.data.totpURI);
     setBackupCodes(result.data.backupCodes);
     setStep("verify");
   }
@@ -202,6 +205,12 @@ export function SecuritySection({
 
           {!enabled && step === "verify" && secret && (
             <form className="flex flex-col gap-3" onSubmit={confirmVerify}>
+              {totpUri && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm">{t("scanQr")}</p>
+                  <TotpQr uri={totpUri} label={t("qrAlt")} />
+                </div>
+              )}
               <div className="rounded-md border bg-muted/40 p-3 text-xs">
                 <p className="mb-1 text-muted-foreground">
                   {t("addManually")}

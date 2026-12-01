@@ -1,6 +1,7 @@
 import { db, runInTenantTransaction } from "@/lib/db";
 import { requireTenantId, runWithPlatformScope } from "@/lib/tenant-context";
 import { assertOwned } from "@/lib/authz";
+import { destroyCloudinaryImages } from "@/lib/cloudinary";
 
 export function getCustomerById(id: string) {
   return db.customer.findUnique({ where: { id } });
@@ -127,33 +128,80 @@ export async function findOrCreateGuestCustomer(data: {
   });
 }
 
+/** Texto que substitui o conteúdo das mensagens do titular eliminado (a conversa e os horários ficam, o conteúdo não). */
+export const ERASED_MESSAGE_BODY = "[mensagem removida]";
+/** Marca no lugar do id do usuário eliminado em mensagens e cancelamentos. */
+export const ERASED_USER_MARKER = "ERASED";
+
 /**
- * Direito ao esquecimento (LGPD, Art. 18): anonimiza os registros Customer
- * do usuário em TODOS os tenants onde reservou — cross-tenant por natureza
- * (a solicitação é do usuário, não de um tenant específico), daí o
- * platform scope. Booking/pagamento NÃO são tocados (retenção fiscal —
- * prazo exato em revisão jurídica pro mercado brasileiro, ver
- * docs/marketing/plan.md §13; antes do pivô citava GoBD §147 AO/10 anos).
+ * Direito à eliminação (LGPD, Art. 18, VI): remove ou anonimiza o que
+ * identifica o usuário em TODOS os tenants onde ele é cliente (cross-tenant
+ * por natureza, a solicitação é do usuário e não de um tenant, daí o platform
+ * scope).
+ *
+ * - Cadastro (Customer): nome, e-mail, telefone, notas e tags viram vazio e o
+ *   vínculo com o usuário (userId) é cortado.
+ * - Reservas: continuam existindo (histórico e pagamento, retenção por
+ *   obrigação legal, Art. 16, I; o prazo exato segue em revisão jurídica, ver
+ *   docs/legal/revisao-lgpd-pendente.md), mas sem as anotações e o motivo de
+ *   cancelamento, que são texto livre e podem identificar a pessoa.
+ * - Mensagens com a equipe: o conteúdo é substituído, a estrutura fica.
+ * - Fotos de referência das reservas: apagadas do banco E da Cloudinary
+ *   (podem mostrar o rosto). Se a Cloudinary falhar, a eliminação INTEIRA é
+ *   abortada antes de anonimizar qualquer coisa: o titular pode tentar de novo,
+ *   em vez de ficar meio apagado sem como achar o resto (o vínculo userId é o
+ *   que permite achar os registros).
  */
 export async function eraseCustomersForUser(
   userId: string,
+  deps: { destroyImages?: (publicIds: string[]) => Promise<void> } = {},
 ): Promise<{ organizationIds: string[] }> {
+  const destroyImages = deps.destroyImages ?? destroyCloudinaryImages;
   return runWithPlatformScope(async () => {
     const customers = await db.customer.findMany({
       where: { userId },
       select: { id: true, organizationId: true },
     });
     if (!customers.length) return { organizationIds: [] };
-    await db.customer.updateMany({
-      where: { id: { in: customers.map((c) => c.id) } },
-      data: {
-        name: "ANONYMIZED",
-        email: null,
-        phone: null,
-        notes: null,
-        gdprErasedAt: new Date(),
-      },
+    const customerIds = customers.map((c) => c.id);
+
+    const attachments = await db.bookingAttachment.findMany({
+      where: { booking: { customerId: { in: customerIds } } },
+      select: { id: true, publicId: true },
     });
+    await destroyImages(attachments.map((a) => a.publicId));
+
+    await db.$transaction([
+      db.bookingAttachment.deleteMany({ where: { id: { in: attachments.map((a) => a.id) } } }),
+      db.booking.updateMany({
+        where: { customerId: { in: customerIds } },
+        data: { notes: null, cancellationReason: null },
+      }),
+      db.booking.updateMany({
+        where: { customerId: { in: customerIds }, cancelledBy: userId },
+        data: { cancelledBy: ERASED_USER_MARKER },
+      }),
+      db.message.updateMany({
+        where: { conversation: { customerId: { in: customerIds } } },
+        data: { body: ERASED_MESSAGE_BODY },
+      }),
+      db.message.updateMany({
+        where: { conversation: { customerId: { in: customerIds } }, senderUserId: userId },
+        data: { senderUserId: ERASED_USER_MARKER },
+      }),
+      db.customer.updateMany({
+        where: { id: { in: customerIds } },
+        data: {
+          name: "ANONYMIZED",
+          email: null,
+          phone: null,
+          notes: null,
+          tags: [],
+          userId: null,
+          gdprErasedAt: new Date(),
+        },
+      }),
+    ]);
     return {
       organizationIds: [...new Set(customers.map((c) => c.organizationId))],
     };
