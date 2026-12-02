@@ -14,8 +14,8 @@ overrides:
   "brace-expansion@>=2.0.0 <2.1.7": "2.1.7"
   "brace-expansion@>=5.0.0 <5.0.12": "5.0.12"
   "moment@<2.31.0": "2.31.0"
-  "minimatch@>=9.0.0 <11.0.1": "11.0.1"
-  "@logtail/node>minimatch": "11.0.1"
+  "minimatch@>=9.0.0 <11.0.8": "11.0.8"
+  "@logtail/node>minimatch": "11.0.8"
   "js-yaml@>=4.0.0 <4.3.2": "4.3.2"
   "ajv@<6.14.0": "6.14.0"
   "mdast-util-to-hast@>=13.0.0 <13.2.1": "13.2.1"
@@ -45,6 +45,8 @@ overrides:
   # toolchain (carregamento de prisma.config.ts), não exposta a input de
   # atacante em runtime, mas derruba o gate `pnpm audit --prod` do CI.
   "deepmerge-ts@<8.0.0": "8.0.1"
+  # GHSA-6jpm-p5cq-9q44 (moderate), via @sentry/nextjs > webpack > terser.
+  "terser@>=5.0.0 <5.51.3": "5.51.3"
 
 allowBuilds:
   "@parcel/watcher": true
