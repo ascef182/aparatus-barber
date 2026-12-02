@@ -152,6 +152,7 @@ describe("a suíte real", () => {
     "tests/integration/settle-deposit.test.ts": "simula só a sessão do Better Auth; a decisão do sinal e o banco rodam de verdade",
     "tests/integration/staff-plan-limit.test.ts": "simula só a sessão do Better Auth; a trava de plano e o banco rodam de verdade",
     "tests/integration/subscription-checkout.test.ts": "simula só a sessão do Better Auth; o checkout e o banco rodam de verdade",
+    "tests/integration/trial-to-paid.test.ts": "simula só a sessão do Better Auth; webhook assinado, cadeia de autorização e banco rodam de verdade",
     "tests/security/cancel-my-booking-errors.test.ts": "força erros do booking-service para provar que a action nunca vaza erro cru ao cliente",
     "tests/security/customer-action-client.test.ts": "simula sessão, rate limit (Redis) e notificações; a cadeia de middlewares roda de verdade",
     "tests/security/reschedule-idor.test.ts": "simula sessão, rate limit (Redis) e notificações; a checagem de posse roda de verdade",

@@ -37,13 +37,14 @@ function subscriptionEvent(
   status: string,
   // Plano vendável: o webhook só grava planos de SELLABLE_PLANS (F8).
   plan = "EQUIPE",
+  subscriptionId = `sub_${randomUUID().slice(0, 8)}`,
 ) {
   return {
     id,
     type: `customer.subscription.${status === "canceled" ? "deleted" : "updated"}`,
     data: {
       object: {
-        id: `sub_${randomUUID().slice(0, 8)}`,
+        id: subscriptionId,
         status,
         metadata: { organizationId, plan },
         items: {
@@ -185,7 +186,10 @@ describe("webhook de billing SaaS", () => {
     const response = await billingWebhook(
       signedRequest(
         "http://localhost/api/stripe/billing/webhook",
-        subscriptionEvent(eventId, org.id, "canceled"),
+        // O Stripe cancela a MESMA assinatura que o negócio tem hoje.
+        subscriptionEvent(eventId, org.id, "canceled", "EQUIPE", (
+          await prisma.organization.findUniqueOrThrow({ where: { id: org.id } })
+        ).stripeSubscriptionId!),
         BILLING_SECRET,
       ),
     );

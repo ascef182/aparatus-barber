@@ -20,6 +20,15 @@ import {
 /** Pré-lançamento: só planos vendáveis chegam por metadata (checkout próprio). */
 const subscriptionPlanSchema = z.enum(SELLABLE_PLANS);
 
+/**
+ * Primeiro pagamento ainda não confirmado (3-D Secure, cartão recusado) ou
+ * abandonado. Nada foi pago: a assinatura não é vinculada ao negócio e o teste
+ * grátis segue como estava. Quando o pagamento passa, o Stripe manda "active".
+ */
+function isNeverPaid(subscription: Stripe.Subscription): boolean {
+  return subscription.status === "incomplete" || subscription.status === "incomplete_expired";
+}
+
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_BILLING_WEBHOOK_SECRET;
   const signature = request.headers.get("stripe-signature");
@@ -56,7 +65,8 @@ export async function POST(request: Request) {
         "customer.subscription.created",
         "customer.subscription.updated",
         "customer.subscription.deleted",
-      ].includes(event.type)
+      ].includes(event.type) &&
+      !isNeverPaid(event.data.object as Stripe.Subscription)
     ) {
       const subscription = event.data.object as Stripe.Subscription;
       // O funil pré-cadastro (start-plan-checkout.ts) cria a subscription
@@ -77,6 +87,19 @@ export async function POST(request: Request) {
               : subscription.status === "past_due"
                 ? "PAST_DUE"
                 : "CANCELED";
+        const organization = await getOrganizationById(orgId);
+        // Evento de uma assinatura que não é a atual só vale se for uma que
+        // passou a valer (troca ou recontratação). Um cancelamento atrasado da
+        // antiga não pode derrubar a nova.
+        const isStale =
+          Boolean(organization?.stripeSubscriptionId) &&
+          organization?.stripeSubscriptionId !== subscription.id &&
+          status !== "ACTIVE" &&
+          status !== "TRIALING";
+        if (isStale) {
+          await markStripeEventProcessed(event.id);
+          return NextResponse.json({ received: true });
+        }
         // metadata.plan vem do Stripe, não de código nosso no momento do
         // evento: valida antes de gravar. Plano inválido ou ausente não é
         // gravado (o atual fica), mas o resto do update (status, carência,
@@ -90,7 +113,6 @@ export async function POST(request: Request) {
           Sentry.captureMessage("stripe.billing_webhook.invalid_plan", { level: "error", extra: context });
         }
         // Carência não reinicia a cada update: mantém o prazo já aberto.
-        const current = status === "PAST_DUE" ? await getOrganizationById(orgId) : null;
         await updateSubscriptionFromStripe(orgId, {
           plan: parsedPlan.success ? parsedPlan.data : undefined,
           stripeSubscriptionId: subscription.id,
@@ -101,7 +123,7 @@ export async function POST(request: Request) {
           cancelAtPeriodEnd: subscription.cancel_at_period_end === true,
           gracePeriodEndsAt:
             status === "PAST_DUE"
-              ? (current?.gracePeriodEndsAt ?? new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000))
+              ? (organization?.gracePeriodEndsAt ?? new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000))
               : null,
         });
       }

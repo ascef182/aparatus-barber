@@ -151,12 +151,26 @@ export type SubscriptionUpdate = {
 
 /**
  * Espelha a assinatura Stripe na Organization; CANCELED move o status para
- * CHURNED. CHURNED bloqueia ações (safe-action) mas NUNCA apaga dados:
+ * CHURNED, pagamento aprovado (ACTIVE) leva TRIALING/CHURNED para ACTIVE e um
+ * novo período de teste do Stripe reabre CHURNED. SUSPENDED (decisão da plataforma) nunca muda
+ * por causa de pagamento. CHURNED bloqueia ações (safe-action) mas NUNCA apaga dados:
  * bookings, clientes e serviços são retidos (ver docs/data-retention-policy.md).
  * Serve tanto a claim inicial (onboarding, com stripeCustomerId +
  * trialEndsAt) quanto as atualizações via webhook de billing.
  */
 export async function updateSubscriptionFromStripe(organizationId: string, update: SubscriptionUpdate) {
+  // Condição no próprio update: SUSPENDED nunca entra na lista.
+  if (update.status === "ACTIVE") {
+    await prisma.organization.updateMany({
+      where: { id: organizationId, status: { in: ["TRIALING", "CHURNED"] } },
+      data: { status: "ACTIVE" },
+    });
+  } else if (update.status === "TRIALING") {
+    await prisma.organization.updateMany({
+      where: { id: organizationId, status: "CHURNED" },
+      data: { status: "TRIALING" },
+    });
+  }
   const organization = await prisma.organization.update({
     where: { id: organizationId },
     data: {
