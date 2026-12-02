@@ -838,7 +838,21 @@
       "twoFactorDisabled": "Two-factor authentication disabled.",
       "disablePrompt": "Enter your password to disable 2FA:",
       "scanQr": "Scan the QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, Authy...).",
-      "qrAlt": "QR code to set up your authenticator"
+      "qrAlt": "QR code to set up your authenticator",
+      "cancel": "Cancel",
+      "copied": "Copied.",
+      "copyError": "Could not copy. Select and copy manually.",
+      "copySecret": "Copy code",
+      "step1Title": "1. Scan the QR code",
+      "step2Title": "2. Enter the 6-digit code from the app",
+      "backupTitle": "3. Save your backup codes",
+      "savedCodesConfirm": "I saved my backup codes in a safe place. I understand they will not be shown again.",
+      "finish": "Done",
+      "copyCodes": "Copy codes",
+      "downloadCodes": "Download .txt",
+      "regenerateCodes": "Generate new backup codes",
+      "regenerateTitle": "Confirm your password to generate new codes. The current codes stop working.",
+      "disableTitle": "Confirm your password to turn off 2FA."
     },
     "coupons": {
       "eyebrow": "Marketing",
@@ -1173,7 +1187,10 @@
     "noAccountPrefix": "No account yet?",
     "noAccountLink": "Create a free account",
     "quote": "Every great cut starts with a great appointment book.",
-    "quoteAuthor": "Bladiq"
+    "quoteAuthor": "Bladiq",
+    "signedInAs": "You are signed in as",
+    "switchAccount": "Sign in with another account",
+    "switchingAccount": "Signing out..."
   },
   "directory": {
     "find": {

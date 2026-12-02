@@ -838,7 +838,21 @@
       "twoFactorDisabled": "Autenticação de dois fatores desativada.",
       "disablePrompt": "Digite sua senha para desativar o 2FA:",
       "scanQr": "Escaneie o QR code com o seu app autenticador (Google Authenticator, Microsoft Authenticator, Authy...).",
-      "qrAlt": "QR code para configurar o autenticador"
+      "qrAlt": "QR code para configurar o autenticador",
+      "cancel": "Cancelar",
+      "copied": "Copiado.",
+      "copyError": "Não foi possível copiar. Selecione e copie manualmente.",
+      "copySecret": "Copiar código",
+      "step1Title": "1. Escaneie o QR code",
+      "step2Title": "2. Digite o código de 6 dígitos do app",
+      "backupTitle": "3. Guarde seus códigos de backup",
+      "savedCodesConfirm": "Guardei meus códigos de backup em local seguro. Entendo que eles não serão mostrados de novo.",
+      "finish": "Concluir",
+      "copyCodes": "Copiar códigos",
+      "downloadCodes": "Baixar .txt",
+      "regenerateCodes": "Gerar novos códigos de backup",
+      "regenerateTitle": "Confirme sua senha para gerar novos códigos. Os códigos atuais deixam de valer.",
+      "disableTitle": "Confirme sua senha para desativar o 2FA."
     },
     "coupons": {
       "eyebrow": "Marketing",
@@ -1173,7 +1187,10 @@
     "noAccountPrefix": "Não tem conta?",
     "noAccountLink": "Criar conta grátis",
     "quote": "Todo corte perfeito começa com uma agenda em dia.",
-    "quoteAuthor": "Bladiq"
+    "quoteAuthor": "Bladiq",
+    "signedInAs": "Você está conectada como",
+    "switchAccount": "Entrar com outra conta",
+    "switchingAccount": "Saindo..."
   },
   "directory": {
     "find": {

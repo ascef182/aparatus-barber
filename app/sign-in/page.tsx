@@ -5,10 +5,16 @@ import { getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { listOrganizationsForUser } from "@/lib/services/member-service";
 import { getTenantUrl } from "@/lib/tenant-host";
-import { Card, CardContent, CardHeader, CardTitle } from "@/app/_components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/app/_components/ui/card";
 import { Button } from "@/app/_components/ui/button";
 import { AuthSplitLayout } from "@/app/_components/auth-split-layout";
 import { SignInForm } from "./sign-in-form";
+import { SwitchAccountButton } from "./switch-account-button";
 
 export default async function SignInPage() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -32,10 +38,14 @@ export default async function SignInPage() {
             <CardTitle>{t("noOrgTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">{t("noOrgBody")}</p>
+            <p className="text-muted-foreground text-sm">{t("noOrgBody")}</p>
+            <p className="text-sm">
+              {t("signedInAs")} <strong>{session.user.email}</strong>
+            </p>
             <Button asChild>
               <Link href="/onboarding">{t("startFree")}</Link>
             </Button>
+            <SwitchAccountButton />
           </CardContent>
         </Card>
       </main>
@@ -55,11 +65,14 @@ export default async function SignInPage() {
         <CardContent className="flex flex-col gap-2">
           {memberships.map((membership) => (
             <Button key={membership.id} asChild variant="outline">
-              <a href={getTenantUrl(membership.organization.slug, "/dashboard")}>
+              <a
+                href={getTenantUrl(membership.organization.slug, "/dashboard")}
+              >
                 {membership.organization.name}
               </a>
             </Button>
           ))}
+          <SwitchAccountButton />
         </CardContent>
       </Card>
     </main>

@@ -6,6 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { getTenantUrl } from "@/lib/tenant-host";
 import { assertSafeToSeed } from "./global-setup";
 import { totp } from "../helpers/totp";
+import { groupSecret } from "@/lib/totp-format";
 
 /**
  * Ativação do 2FA (TOTP) pelo caminho real: o dono abre Configurações >
@@ -91,12 +92,59 @@ test.describe("2FA com QR code", () => {
     expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
 
     // 3) O segredo digitável mostrado como alternativa é o MESMO do QR.
-    await expect(page.getByText(secret, { exact: true })).toBeVisible();
+    // (mostrado em blocos de 4 para facilitar a digitação à mão no app)
+    await expect(page.getByTestId("totp-secret")).toHaveText(groupSecret(secret));
 
-    // 4) O código calculado a partir do segredo do QR é aceito pelo servidor.
-    await page.getByPlaceholder("6-digit code").fill(totp(secret));
+    // Os códigos de backup NÃO aparecem antes de o código de 6 dígitos ser confirmado.
+    await expect(page.getByTestId("backup-codes")).toHaveCount(0);
+
+    // O campo do código só aceita dígitos e o botão só habilita com 6.
+    const codeInput = page.getByPlaceholder("6-digit code");
+    await codeInput.fill("12ab 34");
+    await expect(codeInput).toHaveValue("1234");
+    await expect(page.getByRole("button", { name: "Confirm" })).toBeDisabled();
+
+    // 4) Um código errado é recusado e o 2FA continua desativado no banco.
+    await codeInput.fill("000000");
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("Invalid code. Please try again.")).toBeVisible();
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).twoFactorEnabled).toBeFalsy();
+
+    // 5) O código calculado a partir do segredo do QR é aceito pelo servidor.
+    await codeInput.fill(totp(secret));
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByText("active", { exact: true })).toBeVisible();
     await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).twoFactorEnabled).toBe(true);
+
+    // 6) Só agora aparecem os 10 códigos de backup, todos diferentes.
+    const backupItems = page.getByTestId("backup-codes").getByRole("listitem");
+    await expect(backupItems).toHaveCount(10);
+    const shown = await backupItems.allInnerTexts();
+    expect(new Set(shown).size, "códigos de backup repetidos").toBe(10);
+
+    // 7) O arquivo baixado tem exatamente esses códigos.
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download .txt" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("bladiq-codigos-de-backup.txt");
+    const fileText = await (await import("node:fs/promises")).readFile((await download.path())!, "utf8");
+    for (const backupCode of shown) expect(fileText).toContain(backupCode);
+
+    // 8) Não dá para concluir sem confirmar que guardou os códigos.
+    const finish = page.getByRole("button", { name: "Done" });
+    await expect(finish).toBeDisabled();
+    await page.getByRole("checkbox").check();
+    await expect(finish).toBeEnabled();
+    await finish.click();
+    await expect(page.getByTestId("backup-codes")).toHaveCount(0);
+
+    // 9) Desativar pede a senha num campo mascarado (não window.prompt) e a senha errada é recusada.
+    await page.getByRole("button", { name: "Disable 2FA" }).click();
+    const passwordField = page.getByPlaceholder("Your password");
+    await expect(passwordField).toHaveAttribute("type", "password");
+    await passwordField.fill("senha-errada-123");
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("active", { exact: true })).toBeVisible();
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).twoFactorEnabled).toBe(true);
   });
 });
