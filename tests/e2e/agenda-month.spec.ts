@@ -179,4 +179,16 @@ test.describe("Calendário mensal da agenda", () => {
     await expect(page.getByRole("heading", { level: 2, name: monthTitle(todayKey) })).toBeVisible();
     await expect(page.locator(`[data-date="${todayKey}"]`)).toHaveAttribute("aria-pressed", "true");
   });
+
+  test("o painel ocupa a largura toda da tela em monitores largos (sem faixas vazias nas laterais)", async () => {
+    for (const width of [1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(getTenantUrl(mine.slug, "/dashboard"));
+      const shell = await page.getByTestId("dashboard-shell").boundingBox();
+      expect(shell, `shell não renderizou em ${width}px`).not.toBeNull();
+      // Margem esquerda zero e largura igual à da janela (descontando barra de rolagem).
+      expect(shell!.x).toBe(0);
+      expect(shell!.width).toBeGreaterThanOrEqual(width - 20);
+    }
+  });
 });
