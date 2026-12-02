@@ -172,3 +172,21 @@ describe("RLS — consentLog é escopo de plataforma, não deve ter isolamento d
     await withClient(ownerUrl, (client) => client.query('DELETE FROM "consentLog" WHERE id = $1', [id]));
   });
 });
+
+describe("privilégio mínimo da role de runtime", () => {
+  // O app nunca precisa do histórico de migrations. Com escrita nele, uma
+  // conexão de runtime comprometida poderia marcar migration como aplicada
+  // (ou apagar o registro) e esconder uma mudança de schema.
+  test("app_runtime não lê nem altera _prisma_migrations", async () => {
+    const runtimeUrl = inject("appRuntimeDatabaseUrl");
+    await withClient(runtimeUrl, async (client) => {
+      await expect(client.query('SELECT 1 FROM "_prisma_migrations" LIMIT 1')).rejects.toThrow(/permission denied/);
+      await expect(client.query('DELETE FROM "_prisma_migrations"')).rejects.toThrow(/permission denied/);
+      await expect(
+        client.query(
+          `INSERT INTO "_prisma_migrations" (id, checksum, migration_name, started_at, applied_steps_count) VALUES ('x', 'x', 'x', now(), 1)`,
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+  });
+});
