@@ -308,6 +308,7 @@
       "servicesLink": "services",
       "staffServiceLink": "staff-service assignment",
       "mfaBanner": "Enable two-factor authentication to protect your account",
+      "canceledBanner": "Your subscription was canceled. Subscribe to a plan to reactivate your business",
       "trialExpiredBanner": "Your 7-day free trial has ended — subscribe to a plan to continue",
       "greeting": "Hi, {name}",
       "searchPlaceholder": "Search customers...",

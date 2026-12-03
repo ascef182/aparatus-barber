@@ -112,7 +112,7 @@ export const publicTenantActionClient = actionClient.use(async ({ next }) => {
  * tenantActionClient e por isso era recusado em toda action com "Sem acesso a
  * esta organização" (tests/integration/safe-action-gates.test.ts).
  */
-const tenantScopedActionClient = authActionClient.use(async ({ next }) => {
+const tenantScopedClient = ({ allowChurned = false } = {}) => authActionClient.use(async ({ next }) => {
   const slug = resolveTenantSlug((await headers()).get("host"));
   if (!slug) {
     throw new ActionError("Tenant não identificado.");
@@ -121,7 +121,7 @@ const tenantScopedActionClient = authActionClient.use(async ({ next }) => {
   if (
     !organization ||
     organization.status === "SUSPENDED" ||
-    organization.status === "CHURNED"
+    (!allowChurned && organization.status === "CHURNED")
   ) {
     throw new ActionError("Organização indisponível.");
   }
@@ -136,16 +136,17 @@ const tenantScopedActionClient = authActionClient.use(async ({ next }) => {
  * corresponde ao membership — previne roubo de sessão cross-subdomain se um
  * atacante conseguir a sessão do usuário de org A e a redireciona para org B.
  */
-export const tenantActionClient = tenantScopedActionClient.use(
-  async ({ next, ctx }) => {
+const teamClient = (options: { allowChurned?: boolean } = {}) =>
+  tenantScopedClient(options).use(async ({ next, ctx }) => {
     const membership = await getMembership(ctx.organization.id, ctx.user.id);
     if (!membership) {
       throw new ActionError("Sem acesso a esta organização.");
     }
     // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
     return next({ ctx: { membership } });
-  },
-);
+  });
+
+export const tenantActionClient = teamClient();
 
 /**
  * Cliente para actions de staff do tenant (dashboard), exigindo membership
@@ -160,7 +161,19 @@ export const tenantActionClient = tenantScopedActionClient.use(
  * tentando justamente resolver a pendência.
  */
 export function staffActionClient(permission: PermissionCheck) {
-  return tenantActionClient.use(async ({ next, ctx }) => {
+  return withPermission(tenantActionClient, permission);
+}
+
+/**
+ * Cliente das actions que LEVAM AO PAGAMENTO (checkout e portal do Stripe).
+ * Mesmas travas de staffActionClient({ billing: ["manage"] }), com uma
+ * diferença: aceita negócio CHURNED, senão quem cancelou nunca consegue voltar
+ * a pagar. SUSPENDED (decisão da plataforma) continua recusado.
+ */
+export const billingActionClient = withPermission(teamClient({ allowChurned: true }), { billing: ["manage"] });
+
+function withPermission(base: typeof tenantActionClient, permission: PermissionCheck) {
+  return base.use(async ({ next, ctx }) => {
     const membership = await getMembership(ctx.organization.id, ctx.user.id);
     if (!membership || !hasPermission(membership.role, permission)) {
       throw new ActionError("Sem permissão para esta ação.");

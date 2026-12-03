@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
-const mocks = vi.hoisted(() => ({ host: "", sessionUserId: "" }));
+const mocks = vi.hoisted(() => {
+  // lib/stripe lê os preços ao ser importado.
+  process.env.STRIPE_PRICE_EQUIPE_MONTHLY = "price_test_equipe";
+  process.env.NEXT_PUBLIC_APP_URL ||= "http://localhost:3000";
+  return { host: "", sessionUserId: "" };
+});
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: mocks.host }),
@@ -29,6 +34,8 @@ vi.mock("@/lib/auth", () => ({
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
 import { publicTenantActionClient, staffWriteActionClient } from "@/lib/safe-action";
+import { createSubscriptionCheckout } from "@/app/_actions/create-subscription-checkout";
+import { createBillingPortal } from "@/app/_actions/create-billing-portal";
 import { POST as billingWebhook } from "@/app/api/stripe/billing/webhook/route";
 
 /**
@@ -55,7 +62,7 @@ const publicBooking = publicTenantActionClient
   .action(async () => "reservou");
 
 /** Negócio criado há `ageDays` dias, com a dona logada no subdomínio dele. */
-async function seedOrg(ageDays: number, extra: Record<string, unknown> = {}) {
+async function seedOrg(ageDays: number, extra: Record<string, unknown> = {}, role = "owner") {
   const id = randomUUID();
   const slug = `pay-${id.slice(0, 8)}`;
   const userId = randomUUID();
@@ -65,7 +72,7 @@ async function seedOrg(ageDays: number, extra: Record<string, unknown> = {}) {
     data: { id, slug, name: "Salão", createdAt: new Date(Date.now() - ageDays * DAY_MS), ...extra },
   });
   await prisma.user.create({ data: { id: userId, name: "Dona", email: `${userId}@example.com` } });
-  await prisma.member.create({ data: { id: randomUUID(), organizationId: id, userId, role: "owner" } });
+  await prisma.member.create({ data: { id: randomUUID(), organizationId: id, userId, role } });
   mocks.host = `${slug}.${rootDomain}`;
   mocks.sessionUserId = userId;
   return id;
@@ -212,4 +219,95 @@ describe("7 dias grátis → pagamento → acesso", () => {
     expect((await stored(orgId)).status).toBe("SUSPENDED");
     await expectBlocked();
   });
+});
+
+/** Só a API do Stripe é simulada; autorização, banco e action são os reais. */
+function fakeStripeSessions() {
+  const stripe = getStripe();
+  const checkout = vi
+    .spyOn(Object.getPrototypeOf(stripe.checkout.sessions), "create")
+    .mockResolvedValue({ url: "https://checkout.stripe.test/s" });
+  const portal = vi
+    .spyOn(Object.getPrototypeOf(stripe.billingPortal.sessions), "create")
+    .mockResolvedValue({ url: "https://portal.stripe.test/s" });
+  return { checkout, portal };
+}
+
+const canceled = (subscriptionId: string) => ({
+  status: "CHURNED",
+  subscriptionStatus: "CANCELED",
+  stripeSubscriptionId: subscriptionId,
+  stripeCustomerId: `cus_${randomUUID().slice(0, 12)}`,
+});
+
+describe("quem cancelou consegue voltar a pagar", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test("a dona abre um novo checkout, paga e o negócio reabre", async () => {
+    const orgId = await seedOrg(60, canceled(newSubscription()));
+    const { checkout } = fakeStripeSessions();
+
+    const result = await createSubscriptionCheckout({ plan: "EQUIPE" });
+
+    expect(result?.data?.url).toBe("https://checkout.stripe.test/s");
+    expect(checkout).toHaveBeenCalledWith(
+      expect.objectContaining({ subscription_data: { metadata: { organizationId: orgId, plan: "EQUIPE" } } }),
+    );
+    await stripeSends(orgId, newSubscription(), "active", "customer.subscription.created");
+    expect((await stored(orgId)).status).toBe("ACTIVE");
+    await expectOpen();
+  });
+
+  test("a dona acessa o portal para ver faturas", async () => {
+    await seedOrg(60, canceled(newSubscription()));
+    fakeStripeSessions();
+
+    expect((await createBillingPortal())?.data?.url).toBe("https://portal.stripe.test/s");
+  });
+
+  test("liberar o pagamento não libera o resto do negócio cancelado", async () => {
+    await seedOrg(60, canceled(newSubscription()));
+
+    await expectBlocked();
+  });
+
+  test("quem não é dono não abre checkout de um negócio cancelado", async () => {
+    await seedOrg(60, canceled(newSubscription()), "manager");
+    const { checkout, portal } = fakeStripeSessions();
+
+    expect((await createSubscriptionCheckout({ plan: "EQUIPE" }))?.serverError).toBe("Sem permissão para esta ação.");
+    expect((await createBillingPortal())?.serverError).toBe("Sem permissão para esta ação.");
+    expect(checkout).not.toHaveBeenCalled();
+    expect(portal).not.toHaveBeenCalled();
+  });
+
+  test("negócio suspenso pela plataforma não paga para voltar", async () => {
+    await seedOrg(60, { ...canceled(newSubscription()), status: "SUSPENDED" });
+    const { checkout, portal } = fakeStripeSessions();
+
+    expect((await createSubscriptionCheckout({ plan: "EQUIPE" }))?.serverError).toBe("Organização indisponível.");
+    expect((await createBillingPortal())?.serverError).toBe("Organização indisponível.");
+    expect(checkout).not.toHaveBeenCalled();
+    expect(portal).not.toHaveBeenCalled();
+  });
+
+  test.each(["ACTIVE", "PAST_DUE", "TRIALING"])(
+    "assinatura %s não abre um segundo checkout (cobrança em dobro)",
+    async (subscriptionStatus) => {
+      await seedOrg(30, {
+        status: "ACTIVE",
+        subscriptionStatus,
+        stripeSubscriptionId: newSubscription(),
+        stripeCustomerId: `cus_${randomUUID().slice(0, 12)}`,
+      });
+      const { checkout } = fakeStripeSessions();
+
+      const result = await createSubscriptionCheckout({ plan: "EQUIPE" });
+
+      expect(result?.serverError).toBe("Já existe uma assinatura. Use \"Gerenciar assinatura\".");
+      expect(checkout).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -178,6 +178,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
               </Link>
             </div>
           )}
+          {organization.status === "CHURNED" && (
+            <div className={`${bannerBase} bg-[var(--fy-rose-bg)] text-[var(--fy-rose)]`}>
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+              <Link href="/dashboard/billing" className="underline underline-offset-2">
+                {t("layout.canceledBanner")}
+              </Link>
+            </div>
+          )}
           {trialExpired && (
             <div className={`${bannerBase} bg-[var(--fy-rose-bg)] text-[var(--fy-rose)]`}>
               <TriangleAlert className="mt-0.5 size-4 shrink-0" />
