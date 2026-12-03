@@ -1,135 +1,11 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  CrossTenantWriteError,
   getTenantContext,
   MissingTenantContextError,
   type TenantContext,
 } from "@/lib/tenant-context";
-
-/**
- * Models cuja tabela tem coluna organizationId e DEVEM ser escopados por
- * tenant. Todo model novo com organizationId entra aqui E na suite de
- * isolamento (tests/tenant-isolation.test.ts) — regra de PR.
- * Member/Invitation ficam de fora: são gerenciados pelo plugin organization
- * do Better Auth, que opera pelo client cru (lib/prisma). Os mesmos 15
- * nomes (em camelCase via @@map) recebem política de RLS no Postgres —
- * ver prisma/migrations/20260720120000_add_rls_policies.
- */
-const TENANT_MODELS = new Set([
-  "Location",
-  "Staff",
-  "StaffWorkingHours",
-  "StaffAbsence",
-  "ClosedPeriod",
-  "Service",
-  "ServiceImage",
-  "StaffService",
-  "Customer",
-  "Coupon",
-  "CouponService",
-  "Booking",
-  "BookingAttachment",
-  "TenantSettings",
-  "AuditLog",
-  "TenantImpressum",
-  "QuoteRequest",
-  "Conversation",
-  "Message",
-  "CustomerCoupon",
-  "NotificationLog",
-]);
-
-// Operações cujo `where` aceita filtro composto (lista não-única).
-const WHERE_OPS = new Set([
-  "findFirst",
-  "findFirstOrThrow",
-  "findMany",
-  "count",
-  "aggregate",
-  "groupBy",
-  "updateMany",
-  "updateManyAndReturn",
-  "deleteMany",
-]);
-
-// Operações com `where` único — Prisma aceita campos extras não-únicos
-// junto do campo único (extended where unique).
-const UNIQUE_WHERE_OPS = new Set([
-  "findUnique",
-  "findUniqueOrThrow",
-  "update",
-  "delete",
-  "upsert",
-]);
-
-type AnyArgs = {
-  where?: Record<string, unknown>;
-  data?: Record<string, unknown> | Record<string, unknown>[];
-  create?: Record<string, unknown>;
-};
-
-function assertNoForeignOrgId(
-  value: Record<string, unknown> | undefined,
-  organizationId: string,
-  detail: string,
-) {
-  if (
-    value &&
-    "organizationId" in value &&
-    value.organizationId !== organizationId
-  ) {
-    throw new CrossTenantWriteError(detail);
-  }
-}
-
-/**
- * Injeta/valida organizationId em where/data conforme o tipo de operação.
- * Compartilhada entre o client `db` (seção principal) e
- * `runInTenantTransaction` (escritas atômicas multi-modelo).
- */
-function scopeArgs(
-  model: string,
-  operation: string,
-  args: unknown,
-  organizationId: string,
-): unknown {
-  const a = (args ?? {}) as AnyArgs;
-  const detail = `${model}.${operation}`;
-
-  if (WHERE_OPS.has(operation)) {
-    a.where = { AND: [a.where ?? {}, { organizationId }] };
-  } else if (UNIQUE_WHERE_OPS.has(operation)) {
-    a.where = { ...a.where, organizationId };
-    if (operation === "upsert") {
-      assertNoForeignOrgId(a.create, organizationId, detail);
-      a.create = { ...a.create, organizationId };
-    }
-  } else if (operation === "create") {
-    const data = a.data as Record<string, unknown> | undefined;
-    assertNoForeignOrgId(data, organizationId, detail);
-    a.data = { ...data, organizationId };
-  } else if (
-    operation === "createMany" ||
-    operation === "createManyAndReturn"
-  ) {
-    const rows = Array.isArray(a.data) ? a.data : a.data ? [a.data] : [];
-    for (const row of rows) {
-      assertNoForeignOrgId(row, organizationId, detail);
-    }
-    a.data = rows.map((row) => ({ ...row, organizationId }));
-  }
-
-  // Escritas não podem mover registros de tenant.
-  if (
-    (operation === "update" || operation === "updateMany") &&
-    !Array.isArray(a.data)
-  ) {
-    assertNoForeignOrgId(a.data, organizationId, detail);
-  }
-
-  return a;
-}
+import { scopeArgs, TENANT_MODELS } from "@/lib/tenant-scope";
 
 /**
  * Client Prisma com escopo de tenant fail-closed, em duas camadas
@@ -151,6 +27,7 @@ function scopeArgs(
  * ESLint e revisão.
  */
 export const db = prisma.$extends({
+  // Stryker disable next-line StringLiteral: equivalente. É só o rótulo da extensão, sem efeito no comportamento.
   name: "tenant-scope",
   query: {
     $allModels: {

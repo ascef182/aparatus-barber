@@ -1,10 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { auth } from "@/lib/auth";
-import { resolveTenantSlug } from "@/lib/tenant-host";
-import { getOrganizationBySlug } from "@/lib/services/organization-service";
-import { getMembership, listMembers, listPendingInvitations } from "@/lib/services/member-service";
+import { getDashboardContext } from "@/lib/services/dashboard-context-service";
+import { listMembers, listPendingInvitations } from "@/lib/services/member-service";
 import { hasCredentialAccount } from "@/lib/services/account-service";
 import { runWithTenant } from "@/lib/tenant-context";
 import { getResolvedRules } from "@/lib/services/settings-service";
@@ -12,17 +10,21 @@ import { getImpressum } from "@/lib/services/impressum-service";
 import { listLocations } from "@/lib/services/location-service";
 import { listQuoteRequests } from "@/lib/services/quote-request-service";
 import { isQuoteBasedCategory } from "@/lib/business-category";
+import { ensureReferralCode } from "@/lib/services/referral-service";
+import { getRootUrl } from "@/lib/tenant-host";
 import { PageContainer, PageHeader } from "@/app/_components/ui/page";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/_components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/_components/ui/tabs";
 import { RulesForm } from "./rules-form";
 import { SecuritySection } from "./security-section";
 import { ClosedPeriodForm } from "./closed-period-form";
+import { ReferralSection } from "./referral-section";
 import { TeamSection } from "./team-section";
 import { ImpressumForm } from "./impressum-form";
 import { DirectoryListingForm } from "./directory-listing-form";
 import { CoverImageForm } from "./cover-image-form";
 import { QuoteRequestsSection } from "./quote-requests-section";
+import { AppearanceSection } from "./appearance-section";
 
 export default async function SettingsPage({
   searchParams,
@@ -30,15 +32,12 @@ export default async function SettingsPage({
   searchParams: Promise<{ mfaRequired?: string }>;
 }) {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
-  const slug = resolveTenantSlug(requestHeaders.get("host"));
-  if (!session?.user || !slug) redirect("/");
-  const organization = await getOrganizationBySlug(slug);
-  if (!organization) redirect("/");
-  const membership = await getMembership(organization.id, session.user.id);
-  if (!membership || !["owner", "manager"].includes(membership.role)) redirect("/dashboard");
+  const ctx = await getDashboardContext(requestHeaders);
+  if (!ctx) redirect("/");
+  const { session, organization, membership } = ctx;
+  if (!["owner", "manager"].includes(membership.role)) redirect("/dashboard");
   const { mfaRequired } = await searchParams;
-  const [rules, impressum, locations, members, pendingInvitations, quoteRequests, hasPassword] = await Promise.all([
+  const [rules, impressum, locations, members, pendingInvitations, quoteRequests, hasPassword, referralCode] = await Promise.all([
     runWithTenant(organization.id, getResolvedRules),
     runWithTenant(organization.id, getImpressum),
     runWithTenant(organization.id, listLocations),
@@ -48,7 +47,11 @@ export default async function SettingsPage({
       ? runWithTenant(organization.id, listQuoteRequests)
       : Promise.resolve([]),
     hasCredentialAccount(session.user.id),
+    // Fora de runWithTenant de propósito — Organization/referralCode não é
+    // tenant-scoped (ver lib/services/referral-service.ts).
+    ensureReferralCode(organization.id),
   ]);
+  const referralUrl = getRootUrl(`/sign-up?ref=${referralCode}`);
   const cities = [...new Set(locations.filter((l) => l.isActive).map((l) => l.city))];
   const t = await getTranslations("dashboard.settings");
   const isQuoteBased = isQuoteBasedCategory(organization.category);
@@ -74,6 +77,7 @@ export default async function SettingsPage({
             <TabsTrigger value="legal">{t("tabLegal")}</TabsTrigger>
             <TabsTrigger value="directory">{t("tabDirectory")}</TabsTrigger>
             <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
+            <TabsTrigger value="appearance">{t("tabAppearance")}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -92,6 +96,14 @@ export default async function SettingsPage({
             </CardHeader>
             <CardContent>
               <ClosedPeriodForm />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("referralTitle")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ReferralSection url={referralUrl} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -129,8 +141,6 @@ export default async function SettingsPage({
                         representedBy: impressum.representedBy ?? "",
                         phone: impressum.phone ?? "",
                         email: impressum.email ?? "",
-                        registerCourt: impressum.registerCourt ?? "",
-                        registerNumber: impressum.registerNumber ?? "",
                         vatId: impressum.vatId ?? "",
                       }
                     : null
@@ -181,6 +191,14 @@ export default async function SettingsPage({
 
         <TabsContent value="security" className="mt-6">
           <SecuritySection twoFactorEnabled={!!session.user.twoFactorEnabled} hasPassword={hasPassword} />
+        </TabsContent>
+
+        <TabsContent value="appearance" className="mt-6">
+          <Card>
+            <CardContent>
+              <AppearanceSection />
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </PageContainer>

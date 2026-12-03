@@ -8,6 +8,7 @@ import { runWithTenant } from "@/lib/tenant-context";
 import { findOrCreateCustomerForUser } from "@/lib/services/customer-service";
 import { getConversationForCustomer } from "@/lib/services/conversation-service";
 import { MessageThread } from "./message-thread";
+import { PageHeader } from "@/app/_components/ui/page";
 
 export default async function AccountMessagesPage() {
   const requestHeaders = await headers();
@@ -30,10 +31,8 @@ export default async function AccountMessagesPage() {
   const t = await getTranslations("account.messages");
 
   return (
-    <section className="flex h-screen flex-col md:h-full">
-      <header className="border-b bg-background p-5 md:p-8 md:pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      </header>
+    <section className="flex h-screen flex-col gap-6 md:h-full">
+      <PageHeader title={t("title")} />
       <MessageThread
         organizationName={organization.name}
         initialMessages={(conversation?.messages ?? []).map((message) => ({

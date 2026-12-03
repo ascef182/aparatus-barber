@@ -1,9 +1,11 @@
 "use client";
 
+import type { SellablePlan } from "@/lib/billing/plan-limits";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { firstValidationMessage } from "@/lib/validation-message";
 import { createOrganization } from "@/app/_actions/create-organization";
 import { getVisitorId } from "@/lib/fingerprint-client";
 import { Button } from "@/app/_components/ui/button";
@@ -22,18 +24,7 @@ import {
   SelectValue,
 } from "@/app/_components/ui/select";
 import { getRootDomain, getTenantUrl } from "@/lib/tenant-host";
-
-const BUSINESS_CATEGORIES = [
-  "BARBERSHOP",
-  "HAIR_SALON",
-  "NAIL_SALON",
-  "BEAUTY_SALON",
-  "MEDICAL",
-  "DENTAL",
-  "ELECTRICIAN",
-  "CONSTRUCTION",
-  "OTHER",
-] as const;
+import { ONBOARDING_CATEGORIES, type OnboardingCategory } from "@/lib/business-categories";
 
 const slugify = (value: string) =>
   value
@@ -45,20 +36,19 @@ const slugify = (value: string) =>
 
 /**
  * 2 passos: (1) negócio + endereço, (2) info pública (telefone/descrição)
- * + dados da empresa + termos de tratamento de dados. Os dados legais
- * entram AQUI (não só depois no dashboard) porque, para filiais alemãs
- * legadas, o wizard de agendamento público ainda fica bloqueado sem
- * Impressum preenchido (ver app/t/[slug]/page.tsx) — gate que não se aplica
- * a filiais brasileiras (countryCode "BR"), que é o default a partir do
- * pivô de mercado (ver PRODUCT.md). Mantido pra não quebrar tenants
- * alemães existentes.
+ * + dados da empresa (razão social, contato e CNPJ, validado no servidor) +
+ * termos de tratamento de dados. Os dados da empresa entram AQUI, e não só
+ * depois no dashboard, para a página pública de dados da empresa do negócio
+ * já nascer preenchida (Brasil, countryCode "BR", ver PRODUCT.md).
  */
 export function OnboardingWizardForm({
   sessionId,
   intendedPlan,
+  referralCode,
 }: {
   sessionId?: string;
-  intendedPlan?: "STARTER" | "GROWTH" | "PRO";
+  intendedPlan?: SellablePlan;
+  referralCode?: string;
 }) {
   const t = useTranslations("onboarding");
   const tCommon = useTranslations("common");
@@ -67,7 +57,7 @@ export function OnboardingWizardForm({
   const tCategories = useTranslations("businessCategories");
   const [name, setName] = useState("");
   const [category, setCategory] = useState<
-    (typeof BUSINESS_CATEGORIES)[number] | ""
+    OnboardingCategory | ""
   >("");
   const [slug, setSlug] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
@@ -80,8 +70,6 @@ export function OnboardingWizardForm({
   const [representedBy, setRepresentedBy] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [country, setCountry] = useState("BR");
-  const [registerCourt, setRegisterCourt] = useState("");
-  const [registerNumber, setRegisterNumber] = useState("");
   const [vatId, setVatId] = useState("");
   const [dpaAccepted, setDpaAccepted] = useState(false);
 
@@ -94,7 +82,7 @@ export function OnboardingWizardForm({
     onError: ({ error }) => {
       toast.error(
         error.serverError ??
-          error.validationErrors?._errors?.[0] ??
+          firstValidationMessage(error.validationErrors) ??
           tCommon("error"),
       );
     },
@@ -160,14 +148,14 @@ export function OnboardingWizardForm({
             <Select
               value={category}
               onValueChange={(value) =>
-                setCategory(value as (typeof BUSINESS_CATEGORIES)[number])
+                setCategory(value as OnboardingCategory)
               }
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder={tCategories("label")} />
               </SelectTrigger>
               <SelectContent>
-                {BUSINESS_CATEGORIES.map((value) => (
+                {ONBOARDING_CATEGORIES.map((value) => (
                   <SelectItem key={value} value={value}>
                     {tCategories(value)}
                   </SelectItem>
@@ -240,10 +228,9 @@ export function OnboardingWizardForm({
               representedBy: representedBy || undefined,
               contactEmail: contactEmail || undefined,
               country,
-              registerCourt: registerCourt || undefined,
-              registerNumber: registerNumber || undefined,
               vatId: vatId || undefined,
               visitorId: visitorId ?? undefined,
+              referralCode: referralCode || undefined,
             });
           }}
         >
@@ -283,16 +270,6 @@ export function OnboardingWizardForm({
             onChange={(event) => setCountry(event.target.value.toUpperCase())}
             maxLength={2}
             required
-          />
-          <Input
-            placeholder={t("registerCourtPlaceholder")}
-            value={registerCourt}
-            onChange={(event) => setRegisterCourt(event.target.value)}
-          />
-          <Input
-            placeholder={t("registerNumberPlaceholder")}
-            value={registerNumber}
-            onChange={(event) => setRegisterNumber(event.target.value)}
           />
           <Input
             placeholder={t("vatIdPlaceholder")}

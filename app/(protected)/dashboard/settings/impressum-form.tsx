@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { updateImpressum } from "@/app/_actions/manage-operations";
 import { Button } from "@/app/_components/ui/button";
 import { Input } from "@/app/_components/ui/input";
+import { firstValidationMessage } from "@/lib/validation-message";
 
 type ImpressumData = {
   legalName: string;
@@ -17,14 +18,12 @@ type ImpressumData = {
   representedBy: string;
   phone: string;
   email: string;
-  registerCourt: string;
-  registerNumber: string;
   vatId: string;
 };
 
 const EMPTY: ImpressumData = {
-  legalName: "", addressLine1: "", postalCode: "", city: "", country: "DE",
-  representedBy: "", phone: "", email: "", registerCourt: "", registerNumber: "", vatId: "",
+  legalName: "", addressLine1: "", postalCode: "", city: "", country: "BR",
+  representedBy: "", phone: "", email: "", vatId: "",
 };
 
 export function ImpressumForm({ initial }: { initial: Partial<ImpressumData> | null }) {
@@ -33,7 +32,7 @@ export function ImpressumForm({ initial }: { initial: Partial<ImpressumData> | n
 
   const action = useAction(updateImpressum, {
     onSuccess: () => toast.success(t("impressumSaved")),
-    onError: ({ error }) => toast.error(error.serverError ?? t("impressumSaveError")),
+    onError: ({ error }) => toast.error(error.serverError ?? firstValidationMessage(error.validationErrors) ?? t("impressumSaveError")),
   });
 
   function set<K extends keyof ImpressumData>(key: K) {
@@ -55,8 +54,6 @@ export function ImpressumForm({ initial }: { initial: Partial<ImpressumData> | n
           representedBy: form.representedBy || undefined,
           phone: form.phone || undefined,
           email: form.email || undefined,
-          registerCourt: form.registerCourt || undefined,
-          registerNumber: form.registerNumber || undefined,
           vatId: form.vatId || undefined,
         });
       }}
@@ -71,8 +68,6 @@ export function ImpressumForm({ initial }: { initial: Partial<ImpressumData> | n
       <Input aria-label={t("impressumRepresentedBy")} placeholder={t("impressumRepresentedBy")} value={form.representedBy} onChange={set("representedBy")} />
       <Input aria-label={t("impressumPhone")} placeholder={t("impressumPhone")} value={form.phone} onChange={set("phone")} />
       <Input aria-label={t("impressumEmail")} placeholder={t("impressumEmail")} type="email" value={form.email} onChange={set("email")} />
-      <Input aria-label={t("impressumRegisterCourt")} placeholder={t("impressumRegisterCourt")} value={form.registerCourt} onChange={set("registerCourt")} />
-      <Input aria-label={t("impressumRegisterNumber")} placeholder={t("impressumRegisterNumber")} value={form.registerNumber} onChange={set("registerNumber")} />
       <Input aria-label={t("impressumVatId")} placeholder={t("impressumVatId")} value={form.vatId} onChange={set("vatId")} />
       <Button type="submit" disabled={action.isPending}>
         {action.isPending ? t("impressumSaving") : t("impressumSave")}

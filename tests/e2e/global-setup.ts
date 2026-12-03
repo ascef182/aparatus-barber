@@ -17,7 +17,31 @@ import { PrismaPg } from "@prisma/adapter-pg";
 const SLUG = "e2e-test";
 const FIXTURE_PATH = "./tests/e2e/.fixture.json";
 
+/**
+ * Sentry BLADIQ-7: uma Organization real em produção apareceu com
+ * stripeConnectAccountId = "acct_e2e_test_placeholder" (o fallback definido
+ * abaixo) — evidência de que este setup já rodou (ou gravou) contra um banco
+ * que era produção. Mesma checagem de scripts/reset-dev-account.ts
+ * (assertLocalDatabase): recusa rodar contra qualquer DATABASE_URL que não
+ * pareça local, sem escape hatch por flag de CLI (Playwright globalSetup não
+ * tem argv) — só uma env var explícita, pra nunca ser pulada por acidente.
+ */
+export function assertSafeToSeed() {
+  const url = process.env.DATABASE_URL ?? "";
+  const looksLocal = /localhost|127\.0\.0\.1|::1/i.test(url);
+  if (!looksLocal && process.env.E2E_ALLOW_UNSAFE_DB !== "1") {
+    throw new Error(
+      `tests/e2e/global-setup.ts recusou rodar: DATABASE_URL não parece apontar para um banco local ` +
+        `(${url.replace(/:[^:@]*@/, ":***@")}). Este setup apaga e recria dados por slug fixo ("${SLUG}") ` +
+        `-- rodar contra produção corrompe dados reais (foi exatamente o que causou o Sentry BLADIQ-7). ` +
+        `Defina E2E_ALLOW_UNSAFE_DB=1 somente se tiver certeza absoluta de que este não é um banco de produção.`,
+    );
+  }
+}
+
 export default async function globalSetup() {
+  assertSafeToSeed();
+
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/app/_components/ui/button";
 import { getRootUrl } from "@/lib/tenant-host";
+import type { SellablePlan } from "@/lib/billing/plan-limits";
 
 /**
  * Leva direto para o cadastro grátis (sem Stripe Checkout aqui) — o plano
@@ -12,7 +13,7 @@ export function PricingCtaButton({
   plan,
   label,
 }: {
-  plan: "STARTER" | "GROWTH" | "PRO";
+  plan: SellablePlan;
   label: string;
 }) {
   return (

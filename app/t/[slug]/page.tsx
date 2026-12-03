@@ -6,7 +6,9 @@ import { auth } from "@/lib/auth";
 import { getOrganizationBySlug, isFreeTrialExpired } from "@/lib/services/organization-service";
 import { runWithTenant } from "@/lib/tenant-context";
 import { db } from "@/lib/db";
-import { getImpressum } from "@/lib/services/impressum-service";
+import { getResolvedRules } from "@/lib/services/settings-service";
+import { describeRefundPolicy } from "@/lib/rules/policies/refund";
+import { requiresOnlinePayment, resolvePaymentMode } from "@/lib/rules/policies/payment-mode";
 import { getTenantUrl } from "@/lib/tenant-host";
 import { isQuoteBasedCategory } from "@/lib/business-category";
 import { ServiceItem } from "./service-item";
@@ -15,6 +17,7 @@ import { BackButton } from "./back-button";
 import { TenantNav } from "./tenant-nav";
 import { StructuredData } from "./structured-data";
 import { QuoteRequestForm } from "./quote-request-form";
+import { toAppLocale } from "@/i18n/locales";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -91,28 +94,15 @@ const TenantHomePage = async ({
     );
   }
 
-  const [services, staff, hasGermanLocation, impressum, defaultLocation] = await runWithTenant(organization.id, () => Promise.all([
-    db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, priceInCents: true, currency: true, imageUrl: true }, orderBy: { sortOrder: "asc" } }),
+  const [services, staff, defaultLocation, rules] = await runWithTenant(organization.id, () => Promise.all([
+    db.service.findMany({ where: { isActive: true }, select: { id: true, name: true, durationMinutes: true, priceInCents: true, currency: true, imageUrl: true, paymentMode: true }, orderBy: { sortOrder: "asc" } }),
     db.staff.findMany({ where: { isActive: true }, select: { id: true, displayName: true, services: { select: { serviceId: true } } } }),
-    db.location.count({ where: { countryCode: "DE" } }).then((count) => count > 0),
-    getImpressum(),
     db.location.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true, phone: true, description: true, addressLine1: true, postalCode: true, city: true, countryCode: true } }),
+    getResolvedRules(),
   ]));
+  const { freeUntilHoursBefore } = describeRefundPolicy(rules);
 
-  // Impressumspflicht (§5 TMG): filial alemã sem Impressum preenchido não
-  // pode aceitar reservas públicas — decisão do dono, mais estrita que a
-  // recomendação original de não bloquear.
-  if (hasGermanLocation && !impressum) {
-    return (
-      <main className="flex min-h-screen items-center justify-center p-6">
-        <p className="max-w-md text-center text-muted-foreground">
-          {t("impressumRequired")}
-        </p>
-      </main>
-    );
-  }
-
-  const locale = organization.defaultLocale as "de" | "en" | "pt";
+  const locale = toAppLocale(organization.defaultLocale);
   const staffList = staff.map((member) => ({ id: member.id, displayName: member.displayName, serviceIds: member.services.map((link) => link.serviceId) }));
   const status = bookingStatus === "success" || bookingStatus === "canceled" ? bookingStatus : null;
 
@@ -169,6 +159,8 @@ const TenantHomePage = async ({
                   organizationName={organization.name}
                   locale={locale}
                   customerName={session?.user?.name ?? null}
+                  refundPolicyHours={freeUntilHoursBefore}
+                  refundPolicyMode={requiresOnlinePayment(service.paymentMode, rules.paymentMode) ? resolvePaymentMode(service.paymentMode, rules.paymentMode) : null}
                 />
               ))}
             </div>

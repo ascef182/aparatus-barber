@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { isPlanLimitReached } from "@/lib/billing/plan-limits";
+import type { SubscriptionPlan } from "@/generated/prisma/client";
+import { assertStaffSlotAvailable } from "@/lib/billing/plan-limits";
 import { db } from "@/lib/db";
 import { enqueueInvitationEmail } from "@/lib/notifications";
-import { bookingRulesV1Schema } from "@/lib/rules/schemas/v1";
+import { bookingRulesV2Schema } from "@/lib/rules/schemas/v2";
 import { ActionError, staffWriteActionClient } from "@/lib/safe-action";
 import { logAuditEvent } from "@/lib/services/audit-service";
 import {
@@ -105,11 +106,7 @@ export const createStaff = staffWriteActionClient({ staff: ["manage"] })
       throw new ActionError(
         "Imagem não pertence ao armazenamento configurado.",
       );
-    const count = await db.staff.count();
-    if (isPlanLimitReached(ctx.organization.subscriptionPlan, count, "staff"))
-      throw new ActionError(
-        "O limite de profissionais do seu plano foi atingido.",
-      );
+    await assertActiveStaffSlot(ctx.organization.subscriptionPlan);
     const organizationId = requireTenantId();
     const { invite, serviceIds, ...staffData } = parsedInput;
     const staff = await db.staff.create({
@@ -160,11 +157,26 @@ export const createStaff = staffWriteActionClient({ staff: ["manage"] })
     return staff;
   });
 
+/** Só staff ativo ocupa vaga do plano (mesma contagem do checkout). */
+async function assertActiveStaffSlot(plan: SubscriptionPlan | null) {
+  const activeStaffCount = await db.staff.count({ where: { isActive: true } });
+  try {
+    assertStaffSlotAvailable(plan, activeStaffCount);
+  } catch (error) {
+    throw new ActionError(error instanceof Error ? error.message : "Limite do plano atingido.");
+  }
+}
+
 export const updateStaff = staffWriteActionClient({ staff: ["manage"] })
   .inputSchema(updateStaffSchema)
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const organizationId = requireTenantId();
     const { id, serviceIds, ...data } = parsedInput;
+    if (data.isActive === true) {
+      // db escopado pelo tenant: staff de outra org vira null (fail-closed).
+      const current = await db.staff.findUnique({ where: { id }, select: { isActive: true } });
+      if (current && !current.isActive) await assertActiveStaffSlot(ctx.organization.subscriptionPlan);
+    }
     const staff = await db.staff.update({ where: { id }, data });
     if (serviceIds) {
       await db.staffService.deleteMany({ where: { staffId: id } });
@@ -286,7 +298,7 @@ export const updateCustomer = staffWriteActionClient({ customer: ["manage"] })
     return customer;
   });
 export const updateRules = staffWriteActionClient({ settings: ["manage"] })
-  .inputSchema(bookingRulesV1Schema)
+  .inputSchema(bookingRulesV2Schema)
   .action(async ({ parsedInput, ctx }) => {
     await saveRules(parsedInput, ctx.user.id);
     revalidatePath("/dashboard/settings");

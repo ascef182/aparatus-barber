@@ -44,6 +44,9 @@ export default async function SuperadminLayout({ children }: { children: React.R
           <Link href="/superadmin/queues" className="hover:underline">
             Filas
           </Link>
+          <Link href="/superadmin/referrals" className="hover:underline">
+            Indicações
+          </Link>
         </nav>
       </header>
       {children}

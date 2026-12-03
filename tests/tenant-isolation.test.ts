@@ -97,6 +97,11 @@ afterAll(async () => {
     await db.booking.deleteMany({
       where: { organizationId: { in: [orgA.id, orgB.id] } },
     });
+    // waitlistEntry referencia staff (RESTRICT) — precisa sumir antes do
+    // deleteMany de staff logo abaixo, mesma razão de staffService.
+    await db.waitlistEntry.deleteMany({
+      where: { organizationId: { in: [orgA.id, orgB.id] } },
+    });
     await db.staffService.deleteMany({
       where: { organizationId: { in: [orgA.id, orgB.id] } },
     });
@@ -1511,6 +1516,93 @@ describe("Suite 2 — extension fail-closed", () => {
 
     const seenByPlatform = await runWithPlatformScope(() =>
       db.notificationLog.findMany({
+        where: { organizationId: { in: [orgA.id, orgB.id] } },
+      }),
+    );
+    const orgIds = new Set(seenByPlatform.map((entry) => entry.organizationId));
+    expect(orgIds).toEqual(new Set([orgA.id, orgB.id]));
+  });
+
+  test("WaitlistEntry: fail-closed sem contexto, escopado sob tenant, não vaza cross-tenant", async () => {
+    const customerA = await runWithTenant(orgA.id, () =>
+      db.customer.create({
+        data: { organizationId: orgA.id, name: "Cliente Waitlist A" },
+      }),
+    );
+    const customerB = await runWithTenant(orgB.id, () =>
+      db.customer.create({
+        data: { organizationId: orgB.id, name: "Cliente Waitlist B" },
+      }),
+    );
+    const serviceA = await runWithTenant(orgA.id, () =>
+      db.service.create({
+        data: { organizationId: orgA.id, name: "Corte A", durationMinutes: 30, priceInCents: 3000, currency: "BRL" },
+      }),
+    );
+    const serviceB = await runWithTenant(orgB.id, () =>
+      db.service.create({
+        data: { organizationId: orgB.id, name: "Corte B", durationMinutes: 30, priceInCents: 3000, currency: "BRL" },
+      }),
+    );
+    const now = new Date();
+    const inAWeek = new Date(Date.now() + 7 * 86_400_000);
+
+    await expect(
+      db.waitlistEntry.create({
+        data: {
+          organizationId: orgA.id,
+          serviceId: serviceA.id,
+          customerId: customerA.id,
+          desiredFrom: now,
+          desiredUntil: inAWeek,
+        },
+      }),
+    ).rejects.toBeInstanceOf(MissingTenantContextError);
+
+    const entryA = await runWithTenant(orgA.id, () =>
+      db.waitlistEntry.create({
+        data: {
+          organizationId: orgA.id,
+          serviceId: serviceA.id,
+          customerId: customerA.id,
+          desiredFrom: now,
+          desiredUntil: inAWeek,
+        },
+      }),
+    );
+    const entryB = await runWithTenant(orgB.id, () =>
+      db.waitlistEntry.create({
+        data: {
+          organizationId: orgB.id,
+          serviceId: serviceB.id,
+          customerId: customerB.id,
+          desiredFrom: now,
+          desiredUntil: inAWeek,
+        },
+      }),
+    );
+
+    const seenByA = await runWithTenant(orgA.id, () => db.waitlistEntry.findMany());
+    expect(seenByA.every((entry) => entry.organizationId === orgA.id)).toBe(true);
+    expect(seenByA.some((entry) => entry.id === entryA.id)).toBe(true);
+    expect(seenByA.some((entry) => entry.id === entryB.id)).toBe(false);
+
+    await expect(
+      runWithTenant(orgA.id, () =>
+        db.waitlistEntry.create({
+          data: {
+            organizationId: orgB.id,
+            serviceId: serviceB.id,
+            customerId: customerB.id,
+            desiredFrom: now,
+            desiredUntil: inAWeek,
+          },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(CrossTenantWriteError);
+
+    const seenByPlatform = await runWithPlatformScope(() =>
+      db.waitlistEntry.findMany({
         where: { organizationId: { in: [orgA.id, orgB.id] } },
       }),
     );

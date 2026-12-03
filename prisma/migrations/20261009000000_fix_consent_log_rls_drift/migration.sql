@@ -1,0 +1,22 @@
+-- Corrige um estado de RLS que nunca foi intenção de nenhuma migration deste
+-- histórico: produção reportou "new row violates row-level security policy
+-- for table consentLog" (Sentry BLADIQ-2), mas nenhuma migration deste repo
+-- jamais habilitou RLS em "consentLog" -- buscar por "consentLog" em todo o
+-- histórico de migrations só encontra o CREATE TABLE original
+-- (20260714111926_audit_consent_connect_flags), nunca um ALTER TABLE ...
+-- ENABLE ROW LEVEL SECURITY. O estado em produção, portanto, veio de fora do
+-- controle de versão (alteração manual, ou um provedor gerenciado que liga
+-- RLS por padrão em tabelas novas do schema public).
+--
+-- consentLog é escopo de plataforma por design, não por acidente: não tem
+-- coluna "organizationId" (ver prisma/schema.prisma, model ConsentLog) e
+-- precisa aceitar escrita sem tenant nem sessão -- o banner de cookies
+-- funciona pré-login, em qualquer subdomínio (ver comentário em
+-- app/_actions/record-consent.ts). Sem uma coluna de tenant, não existe
+-- política de isolamento correta a escrever para esta tabela: a única
+-- política possível seria "permitir tudo", que é exatamente equivalente a
+-- não ter RLS. DISABLE é a correção mínima que preserva o modelo de
+-- segurança já documentado no código (nenhuma fronteira de tenant está
+-- sendo removida, porque nenhuma deveria existir aqui) -- e é idempotente:
+-- roda limpo esteja o RLS ligado (corrige o drift) ou já desligado (no-op).
+ALTER TABLE "consentLog" DISABLE ROW LEVEL SECURITY;

@@ -39,3 +39,25 @@ Pesquisa rápida (2026-09-24) por consultorias/escritórios especializados em LG
 ## Próximo passo
 
 Levar este documento (ou as 5 perguntas da seção acima) pra primeira conversa com quem for contratado — deve reduzir bastante o tempo de descoberta inicial, já que o levantamento técnico de "o que mudou e onde" já está feito.
+
+## Atualização 2026-11-27: DPA reescrito sob a LGPD
+
+O `/dpa` deixou de ser o texto curto adaptado do GDPR e virou o **Acordo de Tratamento de Dados Pessoais** (versão 2.0, 14 cláusulas), a pedido da responsável pelo produto. Os Termos de Serviço ganharam a cláusula 5 (LGPD, controlador/operador) e a Política de Privacidade passou a usar a mesma lista de subprocessadores. As versões em alemão foram removidas (o app só funciona em português e inglês).
+
+**Fonte única:** `lib/legal/data-processing.ts` (versão, prazos, Encarregado e subprocessadores). O teste `tests/unit/legal-subprocessors.test.ts` falha se o projeto passar a usar um serviço externo novo (variável de ambiente nova) sem declará-lo ali, então o contrato não descreve infraestrutura que não existe. O aceite grava `DPA_VERSION` no `AuditLog` (`DPA_ACCEPTED`).
+
+**Subprocessadores declarados:** Neon (banco, São Paulo), Upstash (Redis, São Paulo), Vercel (hospedagem e Analytics), Stripe, Resend, Cloudinary, Sentry e Better Stack. Google (login) é tratado como controlador independente.
+
+### Para o advogado confirmar (compromissos novos assumidos pelo texto)
+
+| Item | O que o texto diz | Por que confirmar |
+|---|---|---|
+| Aviso de incidente | Bladiq avisa o Tenant em até 48 horas (`INCIDENT_NOTICE_HOURS`) | Número escolhido por mim, menor que os 3 dias úteis do controlador perante a ANPD. Precisa ser algo que a operação consiga cumprir. |
+| Eliminação após o contrato | Em até 90 dias (`POST_TERMINATION_DELETION_DAYS`) | Hoje só existe o job manual `pnpm retention:apply`. Falta processo operacional que cumpra o prazo. |
+| Aviso de mudança de subprocessador | 30 dias de antecedência, com direito de objeção e rescisão sem multa | Compromisso comercial, confirmar. |
+| Transferência internacional | Só sob o Art. 33, incluindo as cláusulas-padrão da Resolução CD/ANPD nº 19/2024 | O texto afirma o compromisso, mas a documentação (cláusulas assinadas com Vercel, Stripe, Resend, Cloudinary, Sentry e Better Stack) ainda não foi reunida. |
+| Citações de normas | Resoluções CD/ANPD nº 15/2024 (incidentes) e nº 19/2024 (transferência) | Conferir número e texto vigentes. |
+| Retenção de reserva e pagamento | "Prazo exigido pela legislação fiscal, contábil e consumerista", sem número | Continua sem prazo brasileiro confirmado (pergunta 1 acima). |
+| IA | Bladiq não usa os dados para treinar modelos de IA | Verdadeiro hoje (o produto não tem IA), mas é uma promessa contratual futura. |
+| Encarregado | Canal `privacy@bladiq.com`, sem nome | Decidir se indica pessoa nominal. |
+| Pendências de infraestrutura | O host do worker de lembretes ainda não foi definido e não está na lista | Ao definir, incluir em `SUBPROCESSORS` e subir `DPA_VERSION`. |

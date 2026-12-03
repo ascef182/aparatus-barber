@@ -3,15 +3,31 @@ import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { logger } from "@/lib/logger";
+import { z } from "zod";
+import { SELLABLE_PLANS } from "@/lib/billing/plan-limits";
 import {
   claimStripeEvent,
   markStripeEventFailed,
   markStripeEventProcessed,
 } from "@/lib/services/stripe-event-service";
 import {
+  GRACE_PERIOD_DAYS,
+  getOrganizationById,
   getOrganizationByStripeSubscriptionId,
   updateSubscriptionFromStripe,
 } from "@/lib/services/organization-service";
+
+/** Pré-lançamento: só planos vendáveis chegam por metadata (checkout próprio). */
+const subscriptionPlanSchema = z.enum(SELLABLE_PLANS);
+
+/**
+ * Primeiro pagamento ainda não confirmado (3-D Secure, cartão recusado) ou
+ * abandonado. Nada foi pago: a assinatura não é vinculada ao negócio e o teste
+ * grátis segue como estava. Quando o pagamento passa, o Stripe manda "active".
+ */
+function isNeverPaid(subscription: Stripe.Subscription): boolean {
+  return subscription.status === "incomplete" || subscription.status === "incomplete_expired";
+}
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_BILLING_WEBHOOK_SECRET;
@@ -49,7 +65,8 @@ export async function POST(request: Request) {
         "customer.subscription.created",
         "customer.subscription.updated",
         "customer.subscription.deleted",
-      ].includes(event.type)
+      ].includes(event.type) &&
+      !isNeverPaid(event.data.object as Stripe.Subscription)
     ) {
       const subscription = event.data.object as Stripe.Subscription;
       // O funil pré-cadastro (start-plan-checkout.ts) cria a subscription
@@ -70,15 +87,44 @@ export async function POST(request: Request) {
               : subscription.status === "past_due"
                 ? "PAST_DUE"
                 : "CANCELED";
+        const organization = await getOrganizationById(orgId);
+        // Evento de uma assinatura que não é a atual só vale se for uma que
+        // passou a valer (troca ou recontratação). Um cancelamento atrasado da
+        // antiga não pode derrubar a nova.
+        const isStale =
+          Boolean(organization?.stripeSubscriptionId) &&
+          organization?.stripeSubscriptionId !== subscription.id &&
+          status !== "ACTIVE" &&
+          status !== "TRIALING";
+        if (isStale) {
+          await markStripeEventProcessed(event.id);
+          return NextResponse.json({ received: true });
+        }
+        // metadata.plan vem do Stripe, não de código nosso no momento do
+        // evento: valida antes de gravar. Plano inválido ou ausente não é
+        // gravado (o atual fica), mas o resto do update (status, carência,
+        // período) aplica e respondemos 200: reenviar o mesmo evento não
+        // corrige o metadata, e um past_due/canceled não pode ficar parado
+        // por causa do plano. Log + Sentry para investigar.
+        const parsedPlan = subscriptionPlanSchema.safeParse(subscription.metadata.plan);
+        if (!parsedPlan.success) {
+          const context = { stripeEventId: event.id, stripeEventType: event.type, organizationId: orgId };
+          logger(context).error({ planPresent: subscription.metadata.plan !== undefined }, "stripe.billing_webhook.invalid_plan");
+          Sentry.captureMessage("stripe.billing_webhook.invalid_plan", { level: "error", extra: context });
+        }
+        // Carência não reinicia a cada update: mantém o prazo já aberto.
         await updateSubscriptionFromStripe(orgId, {
-          plan: subscription.metadata.plan as "STARTER" | "GROWTH" | "PRO",
+          plan: parsedPlan.success ? parsedPlan.data : undefined,
           stripeSubscriptionId: subscription.id,
           status,
           currentPeriodEnd: new Date(
             subscription.items.data[0]?.current_period_end * 1000,
           ),
+          cancelAtPeriodEnd: subscription.cancel_at_period_end === true,
           gracePeriodEndsAt:
-            status === "PAST_DUE" ? new Date(Date.now() + 7 * 86400000) : null,
+            status === "PAST_DUE"
+              ? (organization?.gracePeriodEndsAt ?? new Date(Date.now() + GRACE_PERIOD_DAYS * 86400000))
+              : null,
         });
       }
     }

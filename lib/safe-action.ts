@@ -27,11 +27,13 @@ const baseActionClient = createSafeActionClient({
     if (error instanceof ActionError) {
       return error.message;
     }
-    logger().error({ err: error }, "Unexpected server action error");
-    // Sanitiza o erro antes de enviar a Sentry para remover PII
+    // Sanitiza o erro UMA vez e usa a mesma versão no log e no Sentry: a
+    // mensagem de um erro de banco ou de validação pode trazer e-mail, telefone
+    // ou valores digitados, e o log vai para um serviço externo.
     const sanitized = sanitizeError(
       error instanceof Error ? error : new Error(String(error)),
     );
+    logger().error({ err: sanitized }, "Unexpected server action error");
     Sentry.captureException(sanitized);
     return "Erro interno. Tente novamente.";
   },
@@ -40,6 +42,7 @@ const baseActionClient = createSafeActionClient({
 /** requestId gerado uma vez por invocação de action, propagado via ALS
  * (lib/logger.ts) para todo log emitido durante essa execução. */
 export const actionClient = baseActionClient.use(({ next }) =>
+  // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
   runWithRequestContext({ requestId: randomUUID() }, () => next({ ctx: {} })),
 );
 
@@ -60,7 +63,12 @@ export const authActionClient = actionClient.use(async ({ next }) => {
  * limitado por IP+tenant — protege o wizard público de agendamento (e o
  * checkout que ele dispara) contra abuso de criação de holds.
  */
-export const publicTenantActionClient = actionClient.use(async ({ next }) => {
+/**
+ * Organização do HOST (subdomínio), nunca de input, aberta ao público
+ * final: recusa org inexistente, SUSPENDED/CHURNED e trial grátis vencido.
+ * Compartilhado pelo wizard público e pela área de conta do cliente.
+ */
+async function resolveCustomerFacingOrganization({ allowExpiredTrial = false } = {}) {
   const slug = resolveTenantSlug((await headers()).get("host"));
   if (!slug) throw new ActionError("Tenant não identificado.");
   const organization = await getOrganizationBySlug(slug);
@@ -68,10 +76,15 @@ export const publicTenantActionClient = actionClient.use(async ({ next }) => {
     !organization ||
     organization.status === "SUSPENDED" ||
     organization.status === "CHURNED" ||
-    isFreeTrialExpired(organization)
+    (!allowExpiredTrial && isFreeTrialExpired(organization))
   ) {
     throw new ActionError("Organização indisponível.");
   }
+  return organization;
+}
+
+export const publicTenantActionClient = actionClient.use(async ({ next }) => {
+  const organization = await resolveCustomerFacingOrganization();
   const ip = await getClientIp();
   const { allowed } = await checkRateLimit(
     `public-tenant-action:${ip}:${organization.id}`,
@@ -88,43 +101,52 @@ export const publicTenantActionClient = actionClient.use(async ({ next }) => {
 });
 
 /**
- * Cliente para actions executadas no contexto de um tenant.
- * A organização é resolvida do HOST (subdomínio) — nunca de input do cliente —
- * e o tenant context (AsyncLocalStorage) é ativado para a Prisma extension
- * de escopo. Ver plano de reestruturação, seções 2 e 5.
+ * Base de todo cliente que roda dentro de um tenant: usuário autenticado +
+ * organização resolvida do HOST (subdomínio), nunca de input do cliente, +
+ * contexto de tenant (AsyncLocalStorage) ativado para o escopo do banco. Ver
+ * plano de reestruturação, seções 2 e 5.
+ *
+ * NÃO exige vínculo com a equipe: quem decide isso é o cliente derivado.
+ * tenantActionClient exige membership (equipe); customerActionClient não
+ * (cliente final). Antes, o cliente final era construído sobre
+ * tenantActionClient e por isso era recusado em toda action com "Sem acesso a
+ * esta organização" (tests/integration/safe-action-gates.test.ts).
+ */
+const tenantScopedClient = ({ allowChurned = false } = {}) => authActionClient.use(async ({ next }) => {
+  const slug = resolveTenantSlug((await headers()).get("host"));
+  if (!slug) {
+    throw new ActionError("Tenant não identificado.");
+  }
+  const organization = await getOrganizationBySlug(slug);
+  if (
+    !organization ||
+    organization.status === "SUSPENDED" ||
+    (!allowChurned && organization.status === "CHURNED")
+  ) {
+    throw new ActionError("Organização indisponível.");
+  }
+  return runWithTenant(organization.id, () => next({ ctx: { organization } }));
+});
+
+/**
+ * Cliente para actions da EQUIPE do tenant.
  *
  * **Segurança (Session Fixation Prevention):** O usuário pode ter uma sessão
  * válida de um tenant diferente. Validamos que a organização resoluta do host
  * corresponde ao membership — previne roubo de sessão cross-subdomain se um
  * atacante conseguir a sessão do usuário de org A e a redireciona para org B.
  */
-export const tenantActionClient = authActionClient.use(
-  async ({ next, ctx }) => {
-    const slug = resolveTenantSlug((await headers()).get("host"));
-    if (!slug) {
-      throw new ActionError("Tenant não identificado.");
-    }
-    const organization = await getOrganizationBySlug(slug);
-    if (
-      !organization ||
-      organization.status === "SUSPENDED" ||
-      organization.status === "CHURNED"
-    ) {
-      throw new ActionError("Organização indisponível.");
-    }
-
-    // Validação de segurança: user deve ter membership nesta organização.
-    // Isso previne que uma sessão válida de outro tenant seja usada em cross-subdomain.
-    const membership = await getMembership(organization.id, ctx.user.id);
+const teamClient = (options: { allowChurned?: boolean } = {}) =>
+  tenantScopedClient(options).use(async ({ next, ctx }) => {
+    const membership = await getMembership(ctx.organization.id, ctx.user.id);
     if (!membership) {
       throw new ActionError("Sem acesso a esta organização.");
     }
+    // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
+    return next({ ctx: { membership } });
+  });
 
-    return runWithTenant(organization.id, () =>
-      next({ ctx: { organization, membership } }),
-    );
-  },
-);
+export const tenantActionClient = teamClient();
 
 /**
  * Cliente para actions de staff do tenant (dashboard), exigindo membership
@@ -139,7 +161,19 @@ export const tenantActionClient = authActionClient.use(
  * tentando justamente resolver a pendência.
  */
 export function staffActionClient(permission: PermissionCheck) {
-  return tenantActionClient.use(async ({ next, ctx }) => {
+  return withPermission(tenantActionClient, permission);
+}
+
+/**
+ * Cliente das actions que LEVAM AO PAGAMENTO (checkout e portal do Stripe).
+ * Mesmas travas de staffActionClient({ billing: ["manage"] }), com uma
+ * diferença: aceita negócio CHURNED, senão quem cancelou nunca consegue voltar
+ * a pagar. SUSPENDED (decisão da plataforma) continua recusado.
+ */
+export const billingActionClient = withPermission(teamClient({ allowChurned: true }), { billing: ["manage"] });
+
+function withPermission(base: typeof tenantActionClient, permission: PermissionCheck) {
+  return base.use(async ({ next, ctx }) => {
     const membership = await getMembership(ctx.organization.id, ctx.user.id);
     if (!membership || !hasPermission(membership.role, permission)) {
       throw new ActionError("Sem permissão para esta ação.");
@@ -157,6 +191,7 @@ export function staffActionClient(permission: PermissionCheck) {
         );
       }
     }
+    // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
     return next({ ctx: { membership } });
   });
 }
@@ -176,40 +211,91 @@ export function staffWriteActionClient(permission: PermissionCheck) {
         "Seu período de teste gratuito de 7 dias terminou. Assine um plano para continuar.",
       );
     }
+    // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
     return next({ ctx });
   });
 }
 
 /**
- * Cliente para a área de conta do cliente final ({slug}.{root}/account) —
- * sessão obrigatória + tenant do host (igual tenantActionClient), mas SEM
- * checar RBAC de staff: a identidade aqui é um Customer, não um Member. O
- * Customer é resolvido/criado a partir do próprio usuário da sessão via
- * findOrCreateCustomerForUser — nunca por e-mail ou id vindo do input, o
- * que reabriria o mesmo risco de spoofing que findOrCreateGuestCustomer
- * evita no wizard público (ver lib/services/customer-service.ts).
+ * Cliente para a área de conta do cliente final ({slug}.{root}/account).
+ * A identidade aqui é um Customer, não um Member: o cadastro do cliente
+ * (app/t/[slug]/account/sign-in) é um signUp puro do Better Auth, e Member
+ * só nasce em createOrganization (owner) ou acceptInvitation (staff). Por
+ * isso este client compõe sobre authActionClient, e NÃO sobre
+ * tenantActionClient (que exige Member e recusaria todo cliente real).
+ *
+ * Segurança:
+ * - Sessão obrigatória (authActionClient).
+ * - Tenant SEMPRE do host, nunca do input, com o mesmo gate de
+ *   disponibilidade do wizard público (resolveCustomerFacingOrganization).
+ * - O User é global e pode ser cliente de qualquer org (um Customer por
+ *   org). O risco de session fixation que justifica a checagem de
+ *   membership no staff (sessão de A usada no subdomínio de B virar acesso
+ *   ao dashboard de B) não existe aqui: entrar pelo host de B só resolve o
+ *   Customer DESTE usuário em B, e todo acesso a dado é filtrado por esse
+ *   customerId (assertOwned / where: { customerId }). Nada de staff é
+ *   alcançável: staffActionClient/tenantActionClient seguem exigindo Member.
+ * - O Customer vem de findOrCreateCustomerForUser com o usuário da sessão,
+ *   nunca por e-mail ou id do input (mesmo risco de spoofing que
+ *   findOrCreateGuestCustomer evita, ver lib/services/customer-service.ts).
+ * - Sem o gate de Member, qualquer usuário logado alcança esta superfície
+ *   em qualquer tenant: rate limit por usuário+org, folgado para uso
+ *   normal, contém abuso (cada chamada pode criar um Customer).
  */
-export const customerActionClient = tenantActionClient.use(
+export const customerActionClient = authActionClient.use(
   async ({ next, ctx }) => {
-    const customer = await findOrCreateCustomerForUser({
-      id: ctx.user.id,
-      name: ctx.user.name,
-      email: ctx.user.email,
-      emailVerified: ctx.user.emailVerified,
+    // Trial vencido não tranca o cliente fora da própria conta: ler e
+    // cancelar seguem liberados. O que cria ou move reserva usa
+    // customerBookingActionClient, que recusa o trial vencido.
+    const organization = await resolveCustomerFacingOrganization({ allowExpiredTrial: true });
+    const { allowed } = await checkRateLimit(
+      `customer-action:${ctx.user.id}:${organization.id}`,
+      { windowSeconds: 60, max: 120 },
+    );
+    if (!allowed) {
+      throw new ActionError(
+        "Muitas tentativas. Aguarde um minuto e tente novamente.",
+      );
+    }
+    return runWithTenant(organization.id, async () => {
+      const customer = await findOrCreateCustomerForUser({
+        id: ctx.user.id,
+        name: ctx.user.name,
+        email: ctx.user.email,
+        emailVerified: ctx.user.emailVerified,
+      });
+      return next({ ctx: { organization, customer } });
     });
-    return next({ ctx: { customer } });
   },
 );
 
 /**
+ * Cliente final em ações que CRIAM reserva (agendar, entrar na lista de
+ * espera, reivindicar vaga): recusa quando o teste grátis do negócio venceu,
+ * a mesma regra do wizard público (publicTenantActionClient) e da vitrine.
+ * Ações que só leem ou cancelam continuam em customerActionClient: o cliente
+ * sempre pode cancelar a própria reserva, mesmo num negócio vencido.
+ */
+export const customerBookingActionClient = customerActionClient.use(async ({ next, ctx }) => {
+  if (isFreeTrialExpired(ctx.organization)) {
+    throw new ActionError("Organização indisponível.");
+  }
+  // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
+  return next({ ctx });
+});
+
+/**
  * Cliente para actions da plataforma (SuperAdmin) — escopo cross-tenant
- * explícito via runWithPlatformScope.
+ * explícito via runWithPlatformScope. Mantém `user` no ctx (quem está
+ * chamando, não só se pode) — sem consumidor até agora, mas qualquer action
+ * que precise registrar autoria (ex.: markReferralConverted) depende disso.
  */
 export const platformAdminActionClient = authActionClient.use(
   async ({ next, ctx }) => {
     if (ctx.user.role !== "superadmin") {
       throw new ActionError("Unauthorized");
     }
-    return runWithPlatformScope(() => next({ ctx: {} }));
+    // Stryker disable next-line ObjectLiteral: equivalente. O next-safe-action mescla o contexto que o cliente anterior já montou; este objeto repete o que já está lá.
+    return runWithPlatformScope(() => next({ ctx: { user: ctx.user } }));
   },
 );

@@ -70,6 +70,9 @@ export const auth = betterAuth({
   // dono real da caixa de entrada recebe o link e pode agir.
   emailAndPassword: {
     enabled: true,
+    // Quem redefine a senha pode estar expulsando um invasor: toda sessão
+    // aberta (inclusive a roubada) cai junto.
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       const t = getEmailTranslator(userLocale(user));
       const { html, text } = renderBrandedEmail({

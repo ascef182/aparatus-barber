@@ -193,4 +193,80 @@ describe("availability engine", () => {
     // 09:00 Berlin já em CET (UTC+1) nesta data -> 08:00 UTC.
     expect(slots[0]?.startAt.toISOString()).toBe("2026-10-25T08:00:00.000Z");
   });
+  describe("excludeBookingId (remarcacao)", () => {
+    const dateISO = "2026-08-17";
+    let bookingId: string;
+    let customerId: string;
+
+    beforeAll(async () => {
+      const { tenantTimeToUtc } = await import("@/lib/dates");
+      await runWithPlatformScope(async () => {
+        const customer = await db.customer.create({
+          data: { organizationId: org.id, name: "Cliente", email: "reschedule@example.com" },
+        });
+        customerId = customer.id;
+        const created = await db.booking.create({
+          data: {
+            organizationId: org.id,
+            locationId,
+            staffId,
+            serviceId,
+            customerId,
+            startAt: tenantTimeToUtc(dateISO, "10:00", TZ),
+            endAt: tenantTimeToUtc(dateISO, "10:30", TZ),
+            status: "CONFIRMED",
+            priceInCents: 3000,
+          },
+        });
+        bookingId = created.id;
+      });
+    });
+
+    afterAll(async () => {
+      await runWithPlatformScope(async () => {
+        await db.booking.deleteMany({ where: { organizationId: org.id } });
+        await db.customer.deleteMany({ where: { organizationId: org.id } });
+      });
+    });
+
+    const times = (excludeBookingId?: string) =>
+      runWithTenant(org.id, () =>
+        getAvailableSlots({ serviceId, dateISO, excludeBookingId, now: daysBefore(dateISO, 5) }),
+      ).then((slots) => slots.map((s) => s.time));
+
+    test("sem excludeBookingId, 10:15 nao e oferecido", async () => {
+      const t = await times();
+      expect(t).not.toContain("10:15");
+      expect(t).not.toContain("10:00");
+    });
+
+    test("com o id da propria reserva, 10:15 e 10:00 voltam a ser oferecidos", async () => {
+      const t = await times(bookingId);
+      expect(t).toContain("10:15");
+      expect(t).toContain("10:00");
+    });
+
+    test("id de OUTRA reserva nao libera o slot", async () => {
+      expect(await times(randomUUID())).not.toContain("10:15");
+    });
+
+    test("id de reserva de OUTRO tenant nao libera nada (consulta escopada)", async () => {
+      const otherOrg = { id: randomUUID(), slug: `avail-x-${randomUUID().slice(0, 8)}` };
+      await prisma.organization.create({
+        data: { id: otherOrg.id, name: "Other", slug: otherOrg.slug, timezone: TZ },
+      });
+      try {
+        // Consulta no tenant do outro org com o id da reserva deste org: sem
+        // servico/staff proprios nao ha slots, e a reserva alheia nunca e lida.
+        const slots = await runWithTenant(otherOrg.id, () =>
+          getAvailableSlots({ serviceId, dateISO, excludeBookingId: bookingId, now: daysBefore(dateISO, 5) }),
+        );
+        expect(slots).toEqual([]);
+        // E no tenant dono, o id de outro tenant (inexistente aqui) e inerte.
+        expect(await times(randomUUID())).not.toContain("10:15");
+      } finally {
+        await prisma.organization.delete({ where: { id: otherOrg.id } });
+      }
+    });
+  });
 });

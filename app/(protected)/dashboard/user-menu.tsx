@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { LogOut, Moon, Sun, User } from "lucide-react";
-import { useTheme } from "next-themes";
+import { LogOut, User } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
 import { getRootUrl } from "@/lib/tenant-host";
 import { Avatar, AvatarFallback } from "@/app/_components/ui/avatar";
 import {
@@ -17,10 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/app/_components/ui/dropdown-menu";
-
-function subscribeNoop() {
-  return () => {};
-}
 
 function initialsOf(name: string) {
   return (
@@ -34,6 +28,8 @@ function initialsOf(name: string) {
   );
 }
 
+/** Avatar na topbar. Em telas largas mostra nome e e-mail ao lado, como no
+ *  template; o tema agora tem botão próprio (ThemeToggle). */
 export function UserMenu({
   name,
   email,
@@ -41,9 +37,7 @@ export function UserMenu({
   profileLabel,
   signOutLabel,
   signingOutLabel,
-  themeLabel,
   signOutErrorFallback,
-  collapsed,
 }: {
   name: string;
   email: string;
@@ -51,13 +45,8 @@ export function UserMenu({
   profileLabel: string;
   signOutLabel: string;
   signingOutLabel: string;
-  themeLabel: string;
   signOutErrorFallback: string;
-  collapsed?: boolean;
 }) {
-  const { theme, setTheme } = useTheme();
-  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const dark = theme === "dark";
   const [pending, setPending] = useState(false);
 
   async function signOut() {
@@ -76,42 +65,31 @@ export function UserMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent/50",
-            collapsed && "justify-center px-0",
-          )}
+          aria-label={name}
+          className="fy-focus flex items-center gap-3 rounded-full py-0.5 pl-0.5 pr-0.5 text-left xl:pr-3"
         >
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-xs font-medium">
+          <Avatar className="size-11 sm:size-12">
+            <AvatarFallback className="bg-[#f4c9b4] text-[15px] font-semibold tracking-[0.02em] text-[rgb(19_26_21/0.78)]">
               {initialsOf(name)}
             </AvatarFallback>
           </Avatar>
-          {!collapsed && (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{name}</span>
-              <span className="block truncate text-xs text-sidebar-foreground/60">{roleLabel}</span>
-            </span>
-          )}
+          <span className="hidden min-w-0 xl:grid">
+            <span className="max-w-[180px] truncate text-[15px] leading-tight font-medium">{name}</span>
+            <span className="max-w-[180px] truncate text-[13px] text-muted-foreground">{roleLabel}</span>
+          </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-56">
-        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{email}</DropdownMenuLabel>
+      <DropdownMenuContent align="end" side="bottom" className="w-60 rounded-[16px] border-0 p-1.5 shadow-[var(--fy-pop)]">
+        <DropdownMenuLabel className="grid font-normal">
+          <span className="truncate font-semibold text-foreground">{name}</span>
+          <span className="truncate text-muted-foreground">{email}</span>
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/dashboard/profile">
             <User className="size-4" />
             {profileLabel}
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={!mounted}
-          onSelect={(event) => {
-            event.preventDefault();
-            setTheme(dark ? "light" : "dark");
-          }}
-        >
-          {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          {themeLabel}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"

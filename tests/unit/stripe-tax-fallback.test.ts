@@ -1,8 +1,10 @@
-import { describe, expect, test, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, test, vi, beforeEach } from "vitest";
 import Stripe from "stripe";
 import { createTaxAwareSubscriptionCheckout } from "@/lib/stripe";
 
 process.env.STRIPE_SECRET_KEY ||= "sk_test_fake";
+// O fallback só existe com o imposto ligado (o padrão é desligado).
+process.env.STRIPE_TAX_ENABLED = "true";
 
 const createMock = vi.fn();
 
@@ -65,5 +67,41 @@ describe("createTaxAwareSubscriptionCheckout", () => {
       }),
     ).rejects.toThrow("No such price");
     expect(createMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("imposto automático desligado por padrão", () => {
+  beforeEach(() => {
+    createMock.mockReset();
+    createMock.mockResolvedValue({ url: "https://checkout.stripe.com/test" });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const params = {
+    line_items: [{ price: "price_123", quantity: 1 }],
+    success_url: "https://example.com/success",
+    cancel_url: "https://example.com/cancel",
+  };
+
+  test.each(["", "false", "1", "TRUE"])(
+    "STRIPE_TAX_ENABLED=%j: cobra o valor anunciado, sem Stripe Tax, e exige endereço",
+    async (value) => {
+      vi.stubEnv("STRIPE_TAX_ENABLED", value);
+
+      await createTaxAwareSubscriptionCheckout(params);
+
+      expect(createMock).toHaveBeenCalledTimes(1);
+      expect(createMock.mock.calls[0]![0]).toStrictEqual({ ...params, mode: "subscription", billing_address_collection: "required" });
+    },
+  );
+
+  test('STRIPE_TAX_ENABLED="true": pede o cálculo e o documento fiscal', async () => {
+    vi.stubEnv("STRIPE_TAX_ENABLED", "true");
+
+    await createTaxAwareSubscriptionCheckout(params);
+
+    expect(createMock.mock.calls[0]![0]).toMatchObject({ automatic_tax: { enabled: true }, tax_id_collection: { enabled: true } });
   });
 });

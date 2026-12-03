@@ -11,6 +11,7 @@ import { POLL_INTERVAL_MS } from "@/lib/realtime";
 import { Button } from "@/app/_components/ui/button";
 import { Textarea } from "@/app/_components/ui/textarea";
 import { ChatThread, type ChatMessage } from "@/app/_components/chat/chat-thread";
+import { toAppLocale } from "@/i18n/locales";
 
 type ThreadData = {
   messages: ChatMessage[];
@@ -42,7 +43,7 @@ export function ConversationThread({
   initialLastCustomerReadAt: string | null;
 }) {
   const t = useTranslations("dashboard.messages");
-  const locale = useLocale() as "en" | "pt" | "de";
+  const locale = toAppLocale(useLocale());
   const [body, setBody] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 

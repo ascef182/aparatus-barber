@@ -101,6 +101,26 @@ export function RulesForm({ rules }: { rules: ResolvedRules }) {
         <Label htmlFor="overbooking">{t("allowOverbooking")}</Label>
       </div>
 
+      <Separator />
+
+      <div className="grid gap-3">
+        <div className="flex items-center gap-3">
+          <Switch id="winbackEnabled" checked={state.winback.enabled} onCheckedChange={(checked) => setState({ ...state, winback: { ...state.winback, enabled: checked } })} />
+          <Label htmlFor="winbackEnabled">{t("winbackLegend")}</Label>
+        </div>
+        <p className="text-muted-foreground text-sm">{t("winbackHint")}</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="winbackThreshold">{t("winbackThresholdDays")}</Label>
+            <Input id="winbackThreshold" type="number" value={state.winback.inactivityThresholdDays} onChange={(e) => setState({ ...state, winback: { ...state.winback, inactivityThresholdDays: +e.target.value } })} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="winbackCooldown">{t("winbackCooldownDays")}</Label>
+            <Input id="winbackCooldown" type="number" value={state.winback.cooldownDays} onChange={(e) => setState({ ...state, winback: { ...state.winback, cooldownDays: +e.target.value } })} />
+          </div>
+        </div>
+      </div>
+
       <Button type="submit" disabled={action.isPending} className="w-fit">
         {action.isPending ? "..." : t("saveRules")}
       </Button>

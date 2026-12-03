@@ -1,170 +1,194 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./styles/fernly-utilities.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Paleta "Minimal Premium" do Bladiq — Deep Forest / Midnight Green / Emerald
- * Forest / Sage / Mint / Soft Mint, no espírito Linear/Stripe/Notion/Arc:
- * verdes profundos e dessaturados em vez de verde vibrante de fintech.
- * Midnight Green (#0B2B26) é a cor oficial da marca (logo, botão primário,
- * KPIs positivos). A sidebar é escura (Deep Forest) sempre, independente do
- * tema claro/escuro do conteúdo — mesmo padrão de produtos como Linear/
- * Notion/Vercel, por isso os tokens --sidebar-* não mudam em .dark.
+ * Design system "Fernly" aplicado ao Bladiq.
+ *
+ * Tudo deriva de UMA cor de acento (--fy-a) via color-mix, como no template.
+ * O acento é escolhido com o atributo data-accent no <html> (ver bloco logo
+ * abaixo), então trocar de cor re-tinge o app inteiro sem recompilar nada.
+ *
+ * Os tokens do shadcn (--background, --card, --primary, ...) são mapeados
+ * para os do template, então os componentes existentes mudam de visual sem
+ * precisar ser reescritos. Os tokens --fy-* ficam disponíveis para os
+ * componentes novos (var(--fy-soft), var(--fy-text), ...).
+ *
+ * Atenção: as variáveis derivadas são resolvidas onde --fy-a é declarada.
+ * Por isso o acento só pode ser trocado no <html>. Um acento por subárvore
+ * (ex.: por tenant) exigiria redeclarar as derivadas naquele elemento.
  */
 :root {
-  --background: #F8FAF9;
-  --foreground: #1D2B28;
-  --card: #FFFFFF;
-  --card-foreground: #1D2B28;
-  --popover: #FFFFFF;
-  --popover-foreground: #1D2B28;
-  --primary: #0B2B26;
-  --primary-foreground: #FFFFFF;
-  --secondary: #DAF1DE;
-  --secondary-foreground: #163832;
-  --muted: #F4FAF5;
-  --muted-foreground: #6C7D76;
-  --accent: #DAF1DE;
-  --accent-foreground: #163832;
-  --destructive: #E0565B;
-  --destructive-foreground: #FFFFFF;
-  --success: #1FA971;
-  --success-foreground: #FFFFFF;
-  --warning: #F4A340;
-  --warning-foreground: #1D2B28;
-  --info: #4D8BF7;
-  --info-foreground: #FFFFFF;
-  --border: #E7ECE9;
-  --input: #FFFFFF;
-  --ring: #0B2B26;
-  --chart-1: #0B2B26;
-  --chart-2: #235347;
-  --chart-3: #8EB69B;
-  --chart-4: #DAF1DE;
-  --chart-5: #163832;
-  /* Sidebar fixa escura (Deep Forest) — mesma em claro/escuro, ver nota acima. */
-  --sidebar: #051F20;
-  --sidebar-foreground: #DAF1DE;
-  --sidebar-primary: #0B2B26;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #163832;
-  --sidebar-accent-foreground: #DAF1DE;
-  --sidebar-border: #163832;
-  --sidebar-ring: #8EB69B;
-  --font-sans: Inter, sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: JetBrains Mono, monospace;
-  /* Radius geral (herdado por rounded-sm/md/lg/xl em componentes ainda não
-     migrados pros tokens dedicados abaixo) sobe um pouco pro ar "premium"
-     ficar consistente em todo canto. Card/Button/Input têm tokens próprios
-     porque o briefing pede valores bem diferentes entre si (24/16/14px). */
+  --fy-a: #1d7347;
+
+  --fy-950: color-mix(in srgb, var(--fy-a) 46%, #000);
+  --fy-800: color-mix(in srgb, var(--fy-a) 76%, #000);
+  --fy-700: var(--fy-a);
+  --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
+  --fy-400: color-mix(in oklab, var(--fy-a) 60%, #fff);
+  --fy-100: color-mix(in oklab, var(--fy-a) 13%, #fff);
+
+  --background: #e9ebe9;
+  --foreground: #131a15;
+  --muted: #f5f6f5;
+  --muted-foreground: #566058;
+  --card: #fdfdfc;
+  --card-foreground: #131a15;
+  --popover: #fdfdfc;
+  --popover-foreground: #131a15;
+  --border: #e3e7e4;
+  --input: #d3d9d5;
+  --ring: var(--fy-600);
+
+  --primary: var(--fy-700);
+  --primary-foreground: #f2f8f4;
+  --secondary: var(--fy-100);
+  --secondary-foreground: var(--fy-800);
+  --accent: var(--fy-100);
+  --accent-foreground: var(--fy-800);
+  --destructive: #c23b3b;
+  --destructive-foreground: #ffffff;
+  --success: var(--fy-600);
+  --success-foreground: #ffffff;
+  --warning: #b06d0a;
+  --warning-foreground: #ffffff;
+  --info: #3b5bdb;
+  --info-foreground: #ffffff;
+
+  --chart-1: var(--fy-700);
+  --chart-2: var(--fy-600);
+  --chart-3: var(--fy-400);
+  --chart-4: var(--fy-100);
+  --chart-5: var(--fy-950);
+
+  /* Sidebar escura derivada do acento. A sidebar nova (A3) segue o template
+     (painel claro); estes tokens mantêm a atual legível até lá. */
+  --sidebar: color-mix(in srgb, var(--fy-950) 55%, #000);
+  --sidebar-foreground: #e4efe8;
+  --sidebar-primary: var(--fy-700);
+  --sidebar-primary-foreground: #f2f8f4;
+  --sidebar-accent: var(--fy-950);
+  --sidebar-accent-foreground: #e4efe8;
+  --sidebar-border: var(--fy-950);
+  --sidebar-ring: var(--fy-400);
+
+  /* Tokens exclusivos do template */
+  /* Cores de texto (contraste WCAG AA medido e testado em tests/unit/design-contrast.test.ts).
+     body: texto corrido; muted-foreground: legendas e metadados; faint: rótulos pequenos;
+     title-soft: segunda parte dos títulos em duas cores. NUNCA usar --fy-hatch para texto. */
+  --fy-body: #343d37;
+  --fy-title-soft: #5b665f;
+  --fy-faint: #5e6862;
+  --fy-hatch: #8d9a92;
+  --fy-text: var(--fy-800);
+  --fy-mark: var(--fy-700);
+  --fy-strong: var(--fy-950);
+  --fy-line: var(--fy-950);
+  --fy-soft: var(--fy-100);
+  --fy-mark-bg: #cdeedb;
+  --fy-amber: #b06d0a;
+  --fy-amber-bg: #fdf3e2;
+  --fy-rose: #c23b3b;
+  --fy-rose-bg: #fdeceb;
+  --fy-deep: color-mix(in srgb, var(--fy-950) 55%, #000);
+  --fy-swirl: color-mix(in srgb, var(--fy-400) 22%, transparent);
+  --fy-shadow: 0 1px 2px rgb(19 26 21 / 0.04), 0 8px 24px -12px rgb(19 26 21 / 0.1);
+  --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(19 26 21 / 0.35);
+
+  /* Tipografia: Plus Jakarta Sans (carregada em app/layout.tsx) */
+  --fy-font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --fy-font-serif: Georgia, serif;
+  --fy-font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Raios do template: cards 20px, botões em pílula, inputs 12px */
   --radius: 0.75rem;
-  --radius-card: 1.5rem;
-  --radius-button: 1rem;
-  --radius-input: 0.875rem;
-  /* Sombra única, suave e de espalhamento largo (0 10px 30px, 5% opacidade)
-     em vez da escala anterior mais dura/próxima — mesmo valor em todos os
-     tiers, só a elevação (blur/spread) muda um pouco por tier. */
-  --shadow-2xs: 0 2px 8px 0 rgb(11 43 38 / 0.03);
-  --shadow-xs: 0 4px 12px 0 rgb(11 43 38 / 0.04);
-  --shadow-sm: 0 6px 20px 0 rgb(11 43 38 / 0.05);
-  --shadow: 0 10px 30px 0 rgb(11 43 38 / 0.05);
-  --shadow-md: 0 12px 36px 0 rgb(11 43 38 / 0.06);
-  --shadow-lg: 0 16px 48px 0 rgb(11 43 38 / 0.07);
-  --shadow-xl: 0 24px 64px 0 rgb(11 43 38 / 0.08);
-  --shadow-2xl: 0 32px 80px 0 rgb(11 43 38 / 0.1);
+  --radius-card: 1.25rem;
+  --radius-button: 9999px;
+  --radius-input: 0.75rem;
+
+  --shadow-2xs: 0 1px 2px rgb(19 26 21 / 0.04);
+  --shadow-xs: 0 1px 2px rgb(19 26 21 / 0.05);
+  --shadow-sm: var(--fy-shadow);
+  --shadow: var(--fy-shadow);
+  --shadow-md: 0 1px 2px rgb(19 26 21 / 0.05), 0 12px 30px -14px rgb(19 26 21 / 0.16);
+  --shadow-lg: 0 1px 2px rgb(19 26 21 / 0.05), 0 16px 40px -16px rgb(19 26 21 / 0.22);
+  --shadow-xl: 0 20px 50px -18px rgb(19 26 21 / 0.3);
+  --shadow-2xl: var(--fy-pop);
   --tracking-normal: 0;
   --spacing: 0.25rem;
 }
 
-.dark {
-  --background: #0B1210;
-  --foreground: #EAF3EE;
-  --card: #132019;
-  --card-foreground: #EAF3EE;
-  --popover: #132019;
-  --popover-foreground: #EAF3EE;
-  --primary: #235347;
-  --primary-foreground: #FFFFFF;
-  --secondary: #163832;
-  --secondary-foreground: #DAF1DE;
-  --muted: #16211D;
-  --muted-foreground: #8FA79D;
-  --accent: #163832;
-  --accent-foreground: #DAF1DE;
-  --destructive: #E0565B;
-  --destructive-foreground: #1D2B28;
-  --success: #34D399;
-  --success-foreground: #0B1210;
-  --warning: #FBBF24;
-  --warning-foreground: #1D2B28;
-  --info: #60A5FA;
-  --info-foreground: #0B1210;
-  --border: #1F2E28;
-  --input: #16211D;
-  --ring: #235347;
-  --chart-1: #DAF1DE;
-  --chart-2: #8EB69B;
-  --chart-3: #235347;
-  --chart-4: #163832;
-  --chart-5: #0B2B26;
-  /* Sidebar não muda no escuro — já é escura por padrão (ver :root acima). */
-  --sidebar: #051F20;
-  --sidebar-foreground: #DAF1DE;
-  --sidebar-primary: #0B2B26;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #163832;
-  --sidebar-accent-foreground: #DAF1DE;
-  --sidebar-border: #163832;
-  --sidebar-ring: #8EB69B;
-  --font-sans: Inter, sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: JetBrains Mono, monospace;
-  --radius: 0.75rem;
-  --radius-card: 1.5rem;
-  --radius-button: 1rem;
-  --radius-input: 0.875rem;
-  --shadow-2xs: 0 2px 8px 0 rgb(0 0 0 / 0.16);
-  --shadow-xs: 0 4px 12px 0 rgb(0 0 0 / 0.18);
-  --shadow-sm: 0 6px 20px 0 rgb(0 0 0 / 0.2);
-  --shadow: 0 10px 30px 0 rgb(0 0 0 / 0.22);
-  --shadow-md: 0 12px 36px 0 rgb(0 0 0 / 0.24);
-  --shadow-lg: 0 16px 48px 0 rgb(0 0 0 / 0.28);
-  --shadow-xl: 0 24px 64px 0 rgb(0 0 0 / 0.32);
-  --shadow-2xl: 0 32px 80px 0 rgb(0 0 0 / 0.4);
+/* Acentos do seletor de aparência (template: Forest é o padrão). */
+:root[data-accent="ocean"] {
+  --fy-a: #1f4fa8;
+}
+:root[data-accent="teal"] {
+  --fy-a: #0f766e;
+}
+:root[data-accent="ember"] {
+  --fy-a: #b1491d;
 }
 
-/* Tema exclusivo do app de descoberta pro cliente final (app.bladiq.com,
-   app/app/layout.tsx) — canvas escuro tipo "shelf browsing" (Spotify) com um
-   único acento vívido reservado pra ação/estado ativo, mantendo hierarquia
-   de informação clara nos cards (Amazon). Nunca aplicado no dashboard, no
-   site do tenant ou no marketing — só dentro de .theme-discover. */
-.theme-discover {
-  /* @theme inline compiles utilities (bg-primary, bg-background, ...) to
-     reference the BARE tokens directly (e.g. `var(--primary)`), not the
-     --color-* namespaced ones — confirmed by reading the compiled CSS
-     output. So overriding the bare tokens here is what actually re-scopes
-     the compiled utilities for this subtree. */
-  --background: #111310;
-  --foreground: #f4f3ec;
-  --card: #1b1e19;
-  --card-foreground: #f4f3ec;
-  --popover: #1b1e19;
-  --popover-foreground: #f4f3ec;
-  --primary: #c6ff4a;
-  --primary-foreground: #12130f;
-  --secondary: #242822;
-  --secondary-foreground: #f4f3ec;
-  --muted: #1f221d;
-  --muted-foreground: #9b9c90;
-  --accent: #242822;
-  --accent-foreground: #c6ff4a;
-  --destructive: #ff6b57;
-  --destructive-foreground: #12130f;
-  --border: #2a2d25;
-  --input: #1f221d;
-  --ring: #c6ff4a;
+.dark {
+  --background: #0a0e0b;
+  --foreground: #e7eee9;
+  --muted: #111712;
+  --muted-foreground: #aab6ae;
+  --card: #172019;
+  --card-foreground: #e7eee9;
+  --popover: #172019;
+  --popover-foreground: #e7eee9;
+  --border: #243029;
+  --input: #2f3e35;
+
+  --primary: var(--fy-700);
+  --secondary: color-mix(in oklab, var(--fy-a) 24%, #172019);
+  --secondary-foreground: var(--fy-400);
+  --accent: color-mix(in oklab, var(--fy-a) 24%, #172019);
+  --accent-foreground: var(--fy-400);
+  --destructive: #f39191;
+  --destructive-foreground: #1b0d0d;
+  --success: var(--fy-400);
+  --success-foreground: #0a0e0b;
+  --warning: #f0b45a;
+  --warning-foreground: #1d1405;
+  --info: #9db3ff;
+  --info-foreground: #0a0e0b;
+
+  --chart-1: var(--fy-400);
+  --chart-2: var(--fy-600);
+  --chart-3: var(--fy-700);
+  --chart-4: var(--fy-800);
+  --chart-5: color-mix(in oklab, var(--fy-400) 38%, #eef4f0);
+
+  --fy-body: #cfd8d2;
+  --fy-title-soft: #a7b3ab;
+  --fy-faint: #98a49c;
+  --fy-hatch: #5f6d65;
+  --fy-text: var(--fy-400);
+  --fy-mark: var(--fy-400);
+  --fy-strong: color-mix(in oklab, var(--fy-400) 38%, #eef4f0);
+  --fy-line: color-mix(in oklab, var(--fy-400) 60%, transparent);
+  --fy-soft: color-mix(in oklab, var(--fy-a) 24%, #172019);
+  --fy-mark-bg: color-mix(in oklab, var(--fy-a) 45%, transparent);
+  --fy-amber: #f0b45a;
+  --fy-amber-bg: rgb(240 180 90 / 0.12);
+  --fy-rose: #f39191;
+  --fy-rose-bg: rgb(243 145 145 / 0.12);
+  --fy-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
+  --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(0 0 0 / 0.8);
+
+  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-sm: var(--fy-shadow);
+  --shadow: var(--fy-shadow);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 34px -16px rgb(0 0 0 / 0.75);
+  --shadow-lg: 0 1px 2px rgb(0 0 0 / 0.35), 0 20px 44px -18px rgb(0 0 0 / 0.8);
+  --shadow-xl: 0 24px 56px -20px rgb(0 0 0 / 0.85);
+  --shadow-2xl: var(--fy-pop);
 }
 
 @theme inline {
@@ -207,9 +231,22 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
+  /* Tokens do template como utilitários: bg-fy-soft, text-fy-text, ... */
+  --color-fy-soft: var(--fy-soft);
+  --color-fy-text: var(--fy-text);
+  --color-fy-mark: var(--fy-mark);
+  --color-fy-faint: var(--fy-faint);
+  --color-fy-body: var(--fy-body);
+  --color-fy-title-soft: var(--fy-title-soft);
+  --color-fy-strong: var(--fy-strong);
+  --color-fy-rose: var(--fy-rose);
+  --color-fy-amber: var(--fy-amber);
+
+  /* Nomes intermediários (--fy-font-*): um token que aponta para si mesmo
+     (--font-sans: var(--font-sans)) é inválido e cai no padrão do Tailwind. */
+  --font-sans: var(--fy-font-sans);
+  --font-mono: var(--fy-font-mono);
+  --font-serif: var(--fy-font-serif);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -240,7 +277,14 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
   }
 }

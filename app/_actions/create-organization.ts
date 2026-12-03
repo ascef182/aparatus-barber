@@ -1,7 +1,6 @@
 "use server";
 import { APIError } from "better-auth";
 import { headers } from "next/headers";
-import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { db } from "@/lib/db";
@@ -20,72 +19,11 @@ import {
 } from "@/lib/services/fingerprint-service";
 import { ensureMfaGracePeriod } from "@/lib/services/member-service";
 import { upsertImpressum } from "@/lib/services/impressum-service";
-import { RESERVED_SUBDOMAINS } from "@/lib/tenant-host";
-import { getClientIp, hashIpAddress } from "@/lib/rate-limit";
+import { DPA_VERSION } from "@/lib/legal/data-processing";
+import { checkRateLimit, getClientIp, hashIpAddress } from "@/lib/rate-limit";
+import { recordReferralIfPresent } from "@/lib/services/referral-service";
 
-const BUSINESS_CATEGORIES = [
-  "BARBERSHOP",
-  "HAIR_SALON",
-  "NAIL_SALON",
-  "BEAUTY_SALON",
-  "MEDICAL",
-  "DENTAL",
-  "ELECTRICIAN",
-  "CONSTRUCTION",
-  "OTHER",
-] as const;
-
-const inputSchema = z.object({
-  name: z.string().min(2).max(80),
-  category: z.enum(BUSINESS_CATEGORIES),
-  slug: z
-    .string()
-    .min(3)
-    .max(40)
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "Use apenas letras minúsculas, números e hífens.",
-    )
-    .refine(
-      (slug) => !(RESERVED_SUBDOMAINS as readonly string[]).includes(slug),
-      "Esse nome é reservado, escolha outro.",
-    ),
-  addressLine1: z.string().min(3).max(120),
-  postalCode: z.string().min(3).max(12),
-  city: z.string().min(2).max(80),
-  phone: z.string().max(40).optional(),
-  description: z.string().max(500).optional(),
-  // Dados legais da empresa — coletados aqui, não só depois no dashboard.
-  // Para filiais alemãs legadas (countryCode "DE"), sem isso o wizard de
-  // agendamento público fica bloqueado desde a primeira visita (§5 TMG,
-  // ver app/t/[slug]/page.tsx); esse gate não se aplica a filiais
-  // brasileiras (default a partir do pivô de mercado, ver PRODUCT.md).
-  legalName: z.string().min(2).max(160),
-  representedBy: z.string().max(160).optional(),
-  contactEmail: z.email().optional(),
-  country: z.string().length(2).default("BR"),
-  registerCourt: z.string().max(120).optional(),
-  registerNumber: z.string().max(60).optional(),
-  vatId: z.string().max(40).optional(),
-  // Legado: Checkout Session de um funil pay-first hoje desativado (os
-  // botões de preço vão direto para /sign-up). Mantido só para não quebrar
-  // uma claim em andamento; nunca mais é gerado por código novo.
-  sessionId: z.string().min(1).optional(),
-  // Plano escolhido antes do cadastro grátis (query string ?plan= vinda da
-  // landing) — sem Checkout Stripe nenhum ainda, só para a Organization já
-  // nascer com o plano "pretendido" e a tela de billing lembrar a escolha
-  // quando o teste de 7 dias acabar (ver isFreeTrialExpired).
-  intendedPlan: z.enum(["STARTER", "GROWTH", "PRO"]).optional(),
-  dpaAccepted: z.literal(
-    true,
-    "É necessário aceitar o Acordo de Processamento de Dados (DPA).",
-  ),
-  // Device fingerprint (FingerprintJS open source, best-effort) — usado só
-  // para sinalizar reuso de dispositivo entre trials, nunca para bloquear
-  // o cadastro (ver SIGNUP_DEVICE_REUSE_DETECTED abaixo).
-  visitorId: z.string().max(64).optional(),
-});
-
+import { createOrganizationInputSchema } from "./create-organization.schema";
 /**
  * Cria a Organization + filial padrão E, no mesmo passo, reivindica a
  * assinatura Stripe iniciada antes do cadastro (funil pay -> sign up ->
@@ -93,7 +31,7 @@ const inputSchema = z.object({
  * nunca confiamos em plano/e-mail vindos do cliente.
  */
 export const createOrganization = authActionClient
-  .inputSchema(inputSchema)
+  .inputSchema(createOrganizationInputSchema)
   .action(
     async ({
       parsedInput: {
@@ -115,6 +53,7 @@ export const createOrganization = authActionClient
         registerNumber,
         vatId,
         visitorId,
+        referralCode,
       },
       ctx,
     }) => {
@@ -167,6 +106,22 @@ export const createOrganization = authActionClient
         });
       }
 
+      // Fora de qualquer runWithTenant de propósito: Referral liga duas
+      // Organizations diferentes, e uma escrita assim dentro de um tenant
+      // context (se Referral estivesse em TENANT_MODELS) dispararia
+      // CrossTenantWriteError. Rate limit por IP — não há oracle que
+      // distinga código válido/invalido na resposta, mas ainda assim limita
+      // tentativas de enumeração por força bruta.
+      if (referralCode) {
+        const { allowed } = await checkRateLimit(
+          `signup-referral:${hashIpAddress(await getClientIp())}`,
+          { windowSeconds: 3600, max: 20 },
+        );
+        if (allowed) {
+          await recordReferralIfPresent(organization.id, referralCode);
+        }
+      }
+
       if (claim) {
         await updateSubscriptionFromStripe(organization.id, {
           plan: claim.plan,
@@ -205,9 +160,8 @@ export const createOrganization = authActionClient
 
       const requestHeaders = await headers();
       const clientIpHash = hashIpAddress(await getClientIp());
-      // Location + Impressum + audit logs commitam ou falham juntos: uma
-      // Organization nunca deve existir sem o Impressum que desbloqueia o
-      // agendamento público (app/t/[slug]/page.tsx) para filiais alemãs.
+      // Location + dados da empresa + audit logs commitam ou falham juntos:
+      // uma Organization nunca nasce pela metade.
       try {
         await runWithTenant(organization.id, () =>
           db.$transaction(async (tx) => {
@@ -247,7 +201,7 @@ export const createOrganization = authActionClient
                 entityId: organization.id,
                 action: "DPA_ACCEPTED",
                 metadata: {
-                  version: "1.0",
+                  version: DPA_VERSION,
                   ipHash: clientIpHash,
                   userAgent: requestHeaders.get("user-agent"),
                 },

@@ -1,14 +1,14 @@
 "use server";
 
-import { ActionError, customerActionClient } from "@/lib/safe-action";
+import { ActionError, customerBookingActionClient } from "@/lib/safe-action";
 import { createBooking } from "@/lib/services/booking-service";
 import { createBookingUploadToken } from "@/lib/booking-upload-token";
 import { z } from "zod";
 
 /** Reserva feita por um cliente logado na área de conta — identidade vem
- * da sessão (ctx.customer, já resolvido pelo customerActionClient), o
+ * da sessão (ctx.customer, já resolvido pelo customerBookingActionClient), o
  * cliente nunca informa nome/e-mail de novo. */
-export const createCustomerBooking = customerActionClient
+export const createCustomerBooking = customerBookingActionClient
   .inputSchema(
     z.object({
       serviceId: z.uuid(),

@@ -84,6 +84,9 @@ describe("resolução de regras de negócio", () => {
   });
 
   test("versão de settings desconhecida falha de forma limpa (não quebra tenant)", () => {
-    expect(() => parseSettings(2, {})).toThrow("Versão de settings desconhecida");
+    // A v2 é a versão atual (CURRENT_SETTINGS_VERSION): aceita. Só uma versão
+    // que o código realmente não conhece deve falhar.
+    expect(() => parseSettings(2, {})).not.toThrow();
+    expect(() => parseSettings(99, {})).toThrow("Versão de settings desconhecida");
   });
 });

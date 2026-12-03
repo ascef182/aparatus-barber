@@ -1,50 +1,55 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/app/_components/ui/button";
+import { Logo } from "@/app/_components/ui/logo";
 import { LocaleSwitcher } from "@/app/_components/locale-switcher";
 import { getRootUrl } from "@/lib/tenant-host";
 import { MobileNav } from "./mobile-nav";
+import { NavPills } from "./nav-pills";
+
+/** Ids das seções da landing que a navegação aponta. Precisam existir na
+ *  página (há um teste E2E que confere isso). */
+export const LANDING_SECTION_IDS = ["product", "how-it-works", "features", "pricing", "faq"] as const;
 
 export async function SiteNav() {
   const t = await getTranslations("landing.nav");
   const signInHref = getRootUrl("/sign-in");
   const startFreeHref = getRootUrl("/sign-up");
   const links = [
-    { href: "#features", label: t("features") },
-    { href: "#pricing", label: t("pricing") },
-    { href: "#faq", label: t("faq") },
+    { id: "product", label: t("product") },
+    { id: "how-it-works", label: t("howItWorks") },
+    { id: "features", label: t("features") },
+    { id: "pricing", label: t("pricing") },
+    { id: "faq", label: t("faq") },
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-neutral-950/80 backdrop-blur-md">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <Link href="/" className="text-lg font-semibold tracking-tight text-white">
-          Bladiq
+    <header className="sticky top-3 z-50 px-3 pt-3 sm:px-5 sm:pt-5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-full bg-card/85 py-2 pr-2 pl-4 shadow-[var(--fy-shadow)] ring-1 ring-[var(--border)] backdrop-blur-md sm:pl-5">
+        <Link href="/" className="fy-focus flex items-center gap-2.5 rounded-lg">
+          <Logo className="size-8 text-[var(--fy-mark)]" />
+          <span className="text-lg font-semibold tracking-[-0.03em]">Bladiq</span>
         </Link>
-        <div className="hidden items-center gap-8 text-sm text-neutral-300 md:flex">
-          {links.map((link) => (
-            <a key={link.href} href={link.href} className="transition-colors hover:text-white">{link.label}</a>
-          ))}
-        </div>
-        <div className="flex items-center gap-4">
+
+        <NavPills links={links} ariaLabel={t("product")} />
+
+        <div className="flex items-center gap-2">
           <LocaleSwitcher />
-          <div className="hidden items-center gap-4 md:flex">
-            <Button asChild size="sm" variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10">
-              <Link href={signInHref}>{t("signIn")}</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href={startFreeHref}>{t("startFree")}</Link>
-            </Button>
-          </div>
+          <Button asChild variant="outline" className="hidden lg:inline-flex">
+            <Link href={signInHref}>{t("signIn")}</Link>
+          </Button>
+          <Button asChild className="hidden sm:inline-flex">
+            <Link href={startFreeHref}>{t("startFree")}</Link>
+          </Button>
           <MobileNav
-            links={links}
+            links={links.map((link) => ({ href: `#${link.id}`, label: link.label }))}
             signInHref={signInHref}
             signInLabel={t("signIn")}
             startFreeHref={startFreeHref}
             startFreeLabel={t("startFree")}
           />
         </div>
-      </nav>
+      </div>
     </header>
   );
 }

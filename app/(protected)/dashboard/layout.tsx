@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import {
   CalendarDays,
   CircleAlert,
@@ -17,30 +17,30 @@ import {
   TriangleAlert,
   Users,
 } from "lucide-react";
-import { auth } from "@/lib/auth";
-import { resolveTenantSlug } from "@/lib/tenant-host";
-import { getOrganizationBySlug, isFreeTrialExpired, isSetupComplete, autoListDirectory } from "@/lib/services/organization-service";
-import { ensureMfaGracePeriod, getMembership } from "@/lib/services/member-service";
+import { getDashboardContext } from "@/lib/services/dashboard-context-service";
+import { isFreeTrialExpired, isSetupComplete, autoListDirectory } from "@/lib/services/organization-service";
+import { ensureMfaGracePeriod } from "@/lib/services/member-service";
 import { hasPermission, isAppRole } from "@/lib/auth/permissions";
+import { getTenantUrl } from "@/lib/tenant-host";
 import { Badge } from "@/app/_components/ui/badge";
-import { Input } from "@/app/_components/ui/input";
+import { Logo } from "@/app/_components/ui/logo";
 import { DashboardTour } from "./dashboard-tour";
-import { SidebarNav, type NavItem } from "./sidebar-nav";
+import { DashboardSidebar } from "./dashboard-sidebar";
+import type { NavGroupLabels, NavItem } from "./sidebar-nav";
 import { UserMenu } from "./user-menu";
 import { MobileNav } from "./mobile-nav";
 import { NotificationsPopover } from "./notifications-popover";
+import { ThemeToggle } from "./theme-toggle";
 
 const MFA_EXEMPT_PREFIX = "/dashboard/settings";
 
+const bannerBase = "mb-4 flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium";
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
-  const slug = resolveTenantSlug(requestHeaders.get("host"));
-  if (!session?.user || !slug) redirect("/");
-  const organization = await getOrganizationBySlug(slug);
-  if (!organization) redirect("/");
-  const membership = await getMembership(organization.id, session.user.id);
-  if (!membership) redirect("/");
+  const ctx = await getDashboardContext(requestHeaders);
+  if (!ctx) redirect("/");
+  const { session, organization, membership } = ctx;
 
   const trialExpired = isFreeTrialExpired(organization);
   const readOnly = trialExpired;
@@ -69,24 +69,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const t = await getTranslations("dashboard");
   const tRoles = await getTranslations("roles");
   const roleLabel = isAppRole(membership.role) ? tRoles(membership.role) : membership.role;
-  const locale = await getLocale();
-  const firstName = session.user.name.trim().split(/\s+/)[0] ?? session.user.name;
-  const today = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
-  const navIconClass = "size-4 shrink-0";
+  const bookingHref = getTenantUrl(organization.slug);
+  const groupLabels: NavGroupLabels = { menu: t("nav.groupMenu"), general: t("nav.groupGeneral") };
+
   const navItems: NavItem[] = [
-    { href: "/dashboard", label: t("nav.overview"), icon: <LayoutDashboard className={navIconClass} /> },
-    { href: "/dashboard/agenda", label: t("nav.agenda"), icon: <CalendarDays className={navIconClass} /> },
-    { href: "/dashboard/services", label: t("nav.services"), icon: <Scissors className={navIconClass} /> },
-    { href: "/dashboard/coupons", label: t("nav.coupons"), icon: <Ticket className={navIconClass} /> },
-    { href: "/dashboard/staff", label: t("nav.staff"), icon: <Users className={navIconClass} /> },
-    { href: "/dashboard/customers", label: t("nav.customers"), icon: <Contact className={navIconClass} /> },
-    { href: "/dashboard/settings", label: t("nav.settings"), icon: <Settings className={navIconClass} /> },
+    { href: "/dashboard", label: t("nav.overview"), icon: <LayoutDashboard strokeWidth={1.7} />, group: "menu" },
+    { href: "/dashboard/agenda", label: t("nav.agenda"), icon: <CalendarDays strokeWidth={1.7} />, group: "menu" },
+    { href: "/dashboard/services", label: t("nav.services"), icon: <Scissors strokeWidth={1.7} />, group: "menu" },
+    { href: "/dashboard/coupons", label: t("nav.coupons"), icon: <Ticket strokeWidth={1.7} />, group: "menu" },
+    { href: "/dashboard/staff", label: t("nav.staff"), icon: <Users strokeWidth={1.7} />, group: "menu" },
+    { href: "/dashboard/customers", label: t("nav.customers"), icon: <Contact strokeWidth={1.7} />, group: "menu" },
     ...(hasPermission(membership.role, { messages: ["read"] })
-      ? [{ href: "/dashboard/messages", label: t("nav.messages"), icon: <MessageCircle className={navIconClass} /> }]
+      ? [{ href: "/dashboard/messages", label: t("nav.messages"), icon: <MessageCircle strokeWidth={1.7} />, group: "menu" as const }]
       : []),
+    { href: "/dashboard/settings", label: t("nav.settings"), icon: <Settings strokeWidth={1.7} />, group: "general" },
     ...(membership.role === "owner"
-      ? [{ href: "/dashboard/billing", label: t("nav.billing"), icon: <CreditCard className={navIconClass} /> }]
+      ? [{ href: "/dashboard/billing", label: t("nav.billing"), icon: <CreditCard strokeWidth={1.7} />, group: "general" as const }]
       : []),
   ];
 
@@ -97,89 +96,117 @@ export default async function DashboardLayout({ children }: { children: React.Re
     profileLabel: t("userMenu.profile"),
     signOutLabel: t("userMenu.signOut"),
     signingOutLabel: t("userMenu.signingOut"),
-    themeLabel: t("userMenu.theme"),
     signOutErrorFallback: t("userMenu.signOutError"),
   };
 
   return (
-    <div className="min-h-screen bg-muted/30 md:flex">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
-        <Link href="/dashboard" className="truncate border-b border-sidebar-border px-4 py-4 font-semibold tracking-tight">
-          {organization.name}
-        </Link>
-        <div className="flex-1 overflow-y-auto px-3 py-4">
-          <SidebarNav items={navItems} />
-        </div>
-        <div className="border-t border-sidebar-border p-3">
-          <UserMenu {...userMenuProps} />
-        </div>
-      </aside>
+    <div data-testid="dashboard-shell" className="flex min-h-[100dvh] w-full gap-[14px] p-2.5 sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+      <DashboardSidebar
+        organizationName={organization.name}
+        items={navItems}
+        groupLabels={groupLabels}
+        navLabel={t("layout.mainNav")}
+        booking={{
+          title: t("layout.bookingPage"),
+          host: new URL(bookingHref).host,
+          cta: t("layout.openPage"),
+          href: bookingHref,
+        }}
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6">
-          <MobileNav organizationName={organization.name} navItems={navItems} userMenu={<UserMenu {...userMenuProps} />} />
-          <Link href="/dashboard" className="truncate font-semibold tracking-tight md:hidden">
-            {organization.name}
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
+        <header className="relative z-30 flex items-center gap-2 rounded-[22px] bg-muted p-2.5 sm:gap-3 sm:rounded-[26px] sm:px-4 sm:py-3">
+          <Link
+            href="/dashboard"
+            title={organization.name}
+            className="fy-focus grid size-11 flex-none place-items-center rounded-full lg:hidden"
+          >
+            <Logo className="size-9 text-[var(--fy-mark)]" />
+            <span className="sr-only">{organization.name}</span>
           </Link>
 
-          <div className="hidden min-w-0 md:block">
-            <p className="truncate font-semibold tracking-tight">{t("layout.greeting", { name: firstName })} 👋</p>
-            <p className="truncate text-sm capitalize text-muted-foreground">{today}</p>
-          </div>
-
-          <form action="/dashboard/customers" method="GET" className="ml-auto hidden max-w-xs flex-1 md:block">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input name="q" placeholder={t("layout.searchPlaceholder")} className="pl-9" />
-            </div>
+          <form action="/dashboard/customers" method="GET" role="search" className="relative min-w-0 flex-1 sm:max-w-[380px]">
+            <label htmlFor="dashboard-search" className="sr-only">
+              {t("layout.searchPlaceholder")}
+            </label>
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
+            <input
+              id="dashboard-search"
+              name="q"
+              type="search"
+              autoComplete="off"
+              placeholder={t("layout.searchPlaceholder")}
+              className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
+            />
           </form>
 
-          <NotificationsPopover label={t("layout.notifications")} emptyLabel={t("layout.noNotifications")} />
-
-          <Badge variant={readOnly ? "destructive" : "secondary"} className="ml-auto md:ml-0">
-            {readOnly ? t("layout.readOnly") : organization.subscriptionStatus.toLowerCase()}
-          </Badge>
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+            <Badge variant={readOnly ? "destructive" : "secondary"} className="hidden sm:inline-flex">
+              {readOnly ? t("layout.readOnly") : t(`layout.status.${organization.subscriptionStatus}`)}
+            </Badge>
+            <ThemeToggle label={t("userMenu.theme")} />
+            <NotificationsPopover label={t("layout.notifications")} emptyLabel={t("layout.noNotifications")} />
+            <UserMenu {...userMenuProps} />
+          </div>
         </header>
 
-        {!setupComplete && (
-          <div className="flex items-start gap-2 border-b bg-primary/10 px-4 py-3 text-sm text-primary md:px-6">
-            <CircleAlert className="mt-0.5 size-4 shrink-0" />
-            <p>
-              {t("layout.completeSetupPrefix")}{" "}
-              <Link href="/dashboard/staff" className="underline underline-offset-2">
-                {t("layout.workingHoursLink")}
-              </Link>{" "}
-              ·{" "}
-              <Link href="/dashboard/services" className="underline underline-offset-2">
-                {t("layout.servicesLink")}
-              </Link>{" "}
-              ·{" "}
-              <Link href="/dashboard/staff" className="underline underline-offset-2">
-                {t("layout.staffServiceLink")}
+        <main className="fy-scroll min-w-0 flex-1 rounded-[22px] bg-muted px-2.5 pb-28 pt-6 sm:rounded-[26px] sm:px-[22px] lg:min-h-0 lg:overflow-y-auto lg:pb-[22px]">
+          {!setupComplete && (
+            <div className={`${bannerBase} bg-[var(--fy-soft)] text-[var(--fy-text)]`}>
+              <CircleAlert className="mt-0.5 size-4 shrink-0" />
+              <p>
+                {t("layout.completeSetupPrefix")}{" "}
+                <Link href="/dashboard/staff" className="underline underline-offset-2">
+                  {t("layout.workingHoursLink")}
+                </Link>{" "}
+                ·{" "}
+                <Link href="/dashboard/services" className="underline underline-offset-2">
+                  {t("layout.servicesLink")}
+                </Link>{" "}
+                ·{" "}
+                <Link href="/dashboard/staff" className="underline underline-offset-2">
+                  {t("layout.staffServiceLink")}
+                </Link>
+              </p>
+            </div>
+          )}
+          {needsMfaSetup && (
+            <div className={`${bannerBase} bg-[var(--fy-amber-bg)] text-[var(--fy-amber)]`}>
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+              <Link href="/dashboard/settings" className="underline underline-offset-2">
+                {t("layout.mfaBanner")}
               </Link>
-            </p>
-          </div>
-        )}
-        {needsMfaSetup && (
-          <div className="flex items-start gap-2 border-b bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400 md:px-6">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-            <Link href="/dashboard/settings" className="underline underline-offset-2">
-              {t("layout.mfaBanner")}
-            </Link>
-          </div>
-        )}
-        {trialExpired && (
-          <div className="flex items-start gap-2 border-b bg-destructive/10 px-4 py-3 text-sm text-destructive md:px-6">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-            <Link href="/dashboard/billing" className="underline underline-offset-2">
-              {t("layout.trialExpiredBanner")}
-            </Link>
-          </div>
-        )}
+            </div>
+          )}
+          {organization.status === "CHURNED" && (
+            <div className={`${bannerBase} bg-[var(--fy-rose-bg)] text-[var(--fy-rose)]`}>
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+              <Link href="/dashboard/billing" className="underline underline-offset-2">
+                {t("layout.canceledBanner")}
+              </Link>
+            </div>
+          )}
+          {trialExpired && (
+            <div className={`${bannerBase} bg-[var(--fy-rose-bg)] text-[var(--fy-rose)]`}>
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+              <Link href="/dashboard/billing" className="underline underline-offset-2">
+                {t("layout.trialExpiredBanner")}
+              </Link>
+            </div>
+          )}
 
-        <DashboardTour />
-        <main className="min-w-0 flex-1">{children}</main>
+          <DashboardTour />
+          {children}
+        </main>
       </div>
+
+      <MobileNav
+        items={navItems}
+        groupLabels={groupLabels}
+        navLabel={t("layout.mainNav")}
+        moreLabel={t("nav.more")}
+        closeLabel={t("userMenu.close")}
+      />
     </div>
   );
 }

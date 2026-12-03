@@ -9,6 +9,8 @@ import { runWithTenant } from "@/lib/tenant-context";
 import { findOrCreateCustomerForUser } from "@/lib/services/customer-service";
 import { getCustomerOverviewStats } from "@/lib/services/booking-service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/app/_components/ui/card";
+import { PageContainer, PageHeader } from "@/app/_components/ui/page";
+import { StatusChip } from "@/app/(protected)/dashboard/agenda/booking-card";
 
 export default async function AccountOverviewPage() {
   const requestHeaders = await headers();
@@ -40,11 +42,9 @@ export default async function AccountOverviewPage() {
   });
 
   return (
-    <section>
-      <header className="border-b bg-background p-5 md:p-8 md:pb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      </header>
-      <div className="grid gap-4 p-5 md:grid-cols-3 md:p-8">
+    <PageContainer>
+      <PageHeader title={t("title")} />
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">{t("totalBookings")}</CardTitle>
@@ -70,7 +70,7 @@ export default async function AccountOverviewPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="px-5 pb-8 md:px-8">
+      <div>
         <div className="flex items-center justify-between gap-3 pb-3">
           <h2 className="text-lg font-semibold tracking-tight">{t("upcomingTitle")}</h2>
           <Link href="/account/bookings" className="text-sm font-medium text-primary hover:underline">
@@ -87,12 +87,12 @@ export default async function AccountOverviewPage() {
                   <p className="font-medium">{booking.service.name}</p>
                   <p className="text-sm text-muted-foreground">{dateFormatter.format(booking.startAt)}</p>
                 </div>
-                <span className="rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">{booking.status}</span>
+                <StatusChip status={booking.status} />
               </article>
             ))}
           </div>
         )}
       </div>
-    </section>
+    </PageContainer>
   );
 }

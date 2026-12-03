@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.mutation.config.ts"
+  },
+  "checkers": [],
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "lib/br/*.ts",
+    "lib/http-origin.ts",
+    "lib/ops/runtime-db-guard.ts",
+    "lib/ops/enforce-runtime-db-security.ts",
+    "lib/cloudinary.ts",
+    "lib/validation-message.ts",
+    "lib/rules/policies/*.ts",
+    "lib/booking-upload-token.ts",
+    "lib/auth/permissions.ts",
+    "lib/agenda/*.ts",
+    "lib/dates.ts",
+    "lib/tenant-host.ts",
+    "lib/billing/plan-limits.ts",
+    "proxy.ts",
+    "lib/error-sanitizer.ts",
+    "lib/tenant-scope.ts",
+    "lib/services/slot-conflict.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "html",
+    "json"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": true,
+  "thresholds": {
+    "high": 98,
+    "low": 95,
+    "break": 95
+  },
+  "timeoutMS": 20000,
+  "ignorePatterns": [
+    ".claude",
+    ".git",
+    ".next",
+    ".vercel",
+    "docs",
+    "public",
+    "reports",
+    "test-results",
+    "playwright-report",
+    "scripts",
+    "coverage",
+    "node_modules/.cache",
+    ".stryker-tmp",
+    ".playwright-mcp"
+  ],
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ]
+}

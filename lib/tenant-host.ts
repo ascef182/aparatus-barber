@@ -59,7 +59,7 @@ export function resolveTenantSlug(host: string | null): string | null {
   if (!host) return null;
   const root = getRootDomain();
   const normalized = host.toLowerCase();
-  if (normalized === root || normalized === `www.${root}`) return null;
+  // O domínio raiz não termina em ".{root}", e "www" é subdomínio reservado: os dois caem fora daqui sem checagem própria.
   if (!normalized.endsWith(`.${root}`)) return null;
   const slug = normalized.slice(0, -(root.length + 1));
   if (!slug || slug.includes(".") || (RESERVED_SUBDOMAINS as readonly string[]).includes(slug)) return null;

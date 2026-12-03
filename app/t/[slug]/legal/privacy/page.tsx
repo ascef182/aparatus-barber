@@ -6,7 +6,7 @@ import { getRootDomain } from "@/lib/tenant-host";
 /**
  * Privacy da barbearia (tenant) — Bladiq é o processor dos dados de
  * agendamento; referencia a política da plataforma. Dados legais
- * por-tenant (app/t/[slug]/legal/impressum) ficam disponíveis via
+ * por-tenant (app/t/[slug]/legal/empresa) ficam disponíveis via
  * dashboard/settings; preenchimento continua obrigatório para bloquear o
  * agendamento público só de filiais alemãs legadas (countryCode "DE"),
  * não mais o default a partir do pivô de mercado pro Brasil.

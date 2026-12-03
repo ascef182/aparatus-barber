@@ -8,13 +8,18 @@ export function getStripe() {
 }
 
 export const SaaSPlans = {
-  STARTER: { priceId: process.env.STRIPE_PRICE_STARTER_MONTHLY, locations: 1, staff: 5 },
-  GROWTH: { priceId: process.env.STRIPE_PRICE_GROWTH_MONTHLY, locations: 3, staff: 20 },
-  PRO: { priceId: process.env.STRIPE_PRICE_PRO_MONTHLY, locations: null, staff: null },
+  SOLO: { priceId: process.env.STRIPE_PRICE_SOLO_MONTHLY, locations: 1, staff: 1 },
+  EQUIPE: { priceId: process.env.STRIPE_PRICE_EQUIPE_MONTHLY, locations: 1, staff: 3 },
+  BARBEARIA: { priceId: process.env.STRIPE_PRICE_BARBEARIA_MONTHLY, locations: 1, staff: 6 },
 } as const;
 
 /**
- * Stripe rejeita a criação inteira da sessão se a conta conectada estiver em
+ * Checkout da assinatura. O cálculo automático de imposto (Stripe Tax) fica
+ * DESLIGADO por padrão: o serviço não atende o país da conta atual. Ligue com
+ * STRIPE_TAX_ENABLED=true só com registro fiscal ativo no Stripe. O cliente
+ * paga o valor do preço; nota fiscal e impostos são tratados fora do Stripe.
+ *
+ * Com o imposto ligado: Stripe rejeita a criação inteira da sessão se a conta conectada estiver em
  * um país sem suporte a Stripe Tax (ex.: contas de teste fora da UE/EUA) —
  * sem isso, o checkout inteiro fica bloqueado em vez de só não calcular
  * imposto. Cai para sem automatic_tax só nesse caso específico; qualquer
@@ -27,21 +32,23 @@ export async function createTaxAwareSubscriptionCheckout(
   >,
 ) {
   const stripe = getStripe();
-  const withTax: Stripe.Checkout.SessionCreateParams = {
+  const base: Stripe.Checkout.SessionCreateParams = {
     ...params,
     mode: "subscription",
+    billing_address_collection: "required",
+  };
+  if (process.env.STRIPE_TAX_ENABLED !== "true") return stripe.checkout.sessions.create(base);
+  const withTax: Stripe.Checkout.SessionCreateParams = {
+    ...base,
     automatic_tax: { enabled: true },
     tax_id_collection: { enabled: true },
-    billing_address_collection: "required",
   };
   try {
     return await stripe.checkout.sessions.create(withTax);
   } catch (error) {
     if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "stripe_tax_inactive") {
       logger().warn({ err: error }, "stripe.automatic_tax_unsupported_fallback");
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructure só para remover os campos de tax
-      const { automatic_tax, tax_id_collection, ...withoutTax } = withTax;
-      return stripe.checkout.sessions.create(withoutTax);
+      return stripe.checkout.sessions.create(base);
     }
     throw error;
   }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { de, enUS, ptBR } from "date-fns/locale";
+import { enUS, ptBR } from "date-fns/locale";
 import { format } from "date-fns";
 import { ChevronLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/app/_components/ui/button";
@@ -19,13 +19,15 @@ import { createCustomerBooking } from "@/app/_actions/create-customer-booking";
 import { publicBookingCustomerSchema } from "@/app/_actions/create-public-booking.schemas";
 import { createBookingPaymentCheckout } from "@/app/_actions/create-booking-payment-checkout";
 import { validateCouponAction } from "@/app/_actions/validate-coupon";
+import { JoinWaitlistForm } from "./join-waitlist-form";
+import { isAcceptedImageFile, isLocalPreviewUrl } from "@/lib/media-upload-policy";
 import type { AvailableSlot } from "@/lib/scheduling/availability";
 
 type Service = { id: string; name: string; durationMinutes: number; priceInCents: number; currency: string; imageUrl: string | null };
 type Staff = { id: string; displayName: string; serviceIds: string[] };
-type Locale = "de" | "en" | "pt";
+type Locale = "en" | "pt";
 
-const DATE_FNS_LOCALES: Record<Locale, typeof ptBR> = { de, en: enUS, pt: ptBR };
+const DATE_FNS_LOCALES: Record<Locale, typeof ptBR> = { en: enUS, pt: ptBR };
 
 /**
  * Card de serviço + Sheet de reserva — recriação do fluxo do Aparatus
@@ -43,12 +45,18 @@ export function ServiceItem({
   organizationName,
   locale,
   customerName,
+  refundPolicyHours,
+  refundPolicyMode,
 }: {
   service: Service;
   eligibleStaff: Staff[];
   organizationName: string;
   locale: Locale;
   customerName: string | null;
+  /** Janela grátis de cancelamento (regras do tenant), exibida antes de pagar. */
+  refundPolicyHours: number;
+  /** Modo de pagamento online efetivo do serviço; null (ON_SITE) = não há sinal, sem texto de reembolso. */
+  refundPolicyMode: "DEPOSIT" | "FULL_PREPAYMENT" | "ON_SITE" | null;
 }) {
   const t = useTranslations("booking");
   const [open, setOpen] = useState(false);
@@ -135,11 +143,14 @@ export function ServiceItem({
   function handleAddPhotos(files: FileList | null) {
     if (!files) return;
     const room = MAX_REFERENCE_PHOTOS - referencePhotos.length;
-    const picked = Array.from(files).slice(0, room);
-    setReferencePhotos((prev) => [
-      ...prev,
-      ...picked.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })),
-    ]);
+    const all = Array.from(files);
+    const accepted = all.filter(isAcceptedImageFile);
+    if (accepted.length < all.length) toast.error(t("referencePhotoInvalid"));
+    const picked = accepted
+      .slice(0, room)
+      .map((file) => ({ file, previewUrl: URL.createObjectURL(file) }))
+      .filter((photo) => isLocalPreviewUrl(photo.previewUrl, window.location.origin));
+    setReferencePhotos((prev) => [...prev, ...picked]);
   }
 
   function removeReferencePhoto(index: number) {
@@ -327,7 +338,17 @@ export function ServiceItem({
                 ) : availability.result.serverError ? (
                   <p className="px-5 text-center text-sm text-muted-foreground">{t("slotsError")}</p>
                 ) : availability.result.data?.length === 0 ? (
-                  <p className="px-5 text-center text-sm text-muted-foreground">{t("noSlots")}</p>
+                  <div className="flex flex-col gap-3">
+                    <p className="text-center text-sm text-muted-foreground">{t("noSlots")}</p>
+                    <JoinWaitlistForm
+                      serviceId={service.id}
+                      date={date}
+                      customerName={customerName}
+                      guestName={name}
+                      guestEmail={email}
+                      guestPhone={phone}
+                    />
+                  </div>
                 ) : (
                   <div className="flex gap-2 overflow-x-auto px-5 pb-1 [&::-webkit-scrollbar]:hidden">
                     {availability.result.data?.map((item) => (
@@ -554,6 +575,12 @@ export function ServiceItem({
                 </div>
               </div>
             </div>
+
+            {refundPolicyMode && refundPolicyMode !== "ON_SITE" && (
+              <p className="px-5 text-xs text-muted-foreground">
+                {t(refundPolicyMode === "FULL_PREPAYMENT" ? "refundPolicyFull" : "refundPolicy", { hours: refundPolicyHours })}
+              </p>
+            )}
 
             <div className="px-5 pb-6">
               <Button
