@@ -37,6 +37,7 @@ const NOT_A_SUBPROCESSOR: Record<string, string> = {
   EMAIL_FROM: "endereço remetente (o envio é do Resend)",
   E2E_STRIPE_CONNECT_ACCOUNT_ID: "usada só nos testes E2E, com conta Stripe de teste (a Stripe já está declarada)",
   LOG_LEVEL: "nível de log local",
+  STRIPE_TAX_ENABLED: "liga ou desliga o imposto automático; não envia dado (a Stripe já está declarada)",
   GOOGLE_CLIENT_ID: "login com Google: o Google é controlador independente (DPA, cláusula 9)",
   GOOGLE_CLIENT_SECRET: "login com Google: o Google é controlador independente (DPA, cláusula 9)",
 };
