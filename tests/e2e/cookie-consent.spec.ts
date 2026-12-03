@@ -22,6 +22,13 @@ const prisma = new PrismaClient({
 const ACCEPT = "Got it";
 
 test.describe("Aviso de cookies", () => {
+  // IP próprio por execução: o registro de consentimento aceita 10 por dia por
+  // IP (app/_actions/record-consent.ts), e rodar a suíte várias vezes no mesmo
+  // dia esgotava a cota.
+  const ip = `10.78.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+  // Os dois nomes: qual vale depende de TRUSTED_PROXY_IP_HEADER (lib/rate-limit.ts).
+  test.use({ extraHTTPHeaders: { "x-real-ip": ip, "x-forwarded-for": ip } });
+
   test.beforeAll(async () => {
     assertSafeToSeed();
     await prisma.organization.createMany({

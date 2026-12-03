@@ -279,8 +279,13 @@ test.describe("Agenda do staff: remarcar e cancelar reserva", () => {
 
     // Reserva com sinal pago: o diálogo promete o sinal de volta; "Voltar" não cancela nada.
     const paidCard = card(page, SERVICES.staffPaid);
-    await paidCard.getByRole("button", { name: "Cancel booking" }).click();
     const paidDialog = page.getByRole("alertdialog", { name: "Cancel this booking?" });
+    // O HTML do servidor mostra o botão antes de o React assumir a página:
+    // repete o clique até o diálogo abrir.
+    await expect(async () => {
+      await paidCard.getByRole("button", { name: "Cancel booking" }).click({ timeout: 2000 });
+      await expect(paidDialog).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
     await expect(paidDialog).toContainText("The customer will get the deposit back in full.");
     await expect(paidDialog.getByLabel("Reason (optional)")).toHaveAttribute("maxlength", "500");
     await paidDialog.getByRole("button", { name: "Back" }).click();

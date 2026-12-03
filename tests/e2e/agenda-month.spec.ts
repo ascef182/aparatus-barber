@@ -134,7 +134,9 @@ test.describe("Calendário mensal da agenda", () => {
     await expect(today).toContainText(mine.service);
 
     // Painel do dia selecionado: a reserva do cliente certo.
-    await expect(page.getByText(mine.customer)).toBeVisible();
+    // Texto do painel ("cliente · profissional"): antes do meio-dia no fuso do
+    // negócio a reserva aparece também na lista de próximas.
+    await expect(page.getByText(`${mine.customer} · Ana`)).toBeVisible();
 
     // O outro tenant tem reserva no mesmo dia/horário: nada dele pode aparecer.
     await expect(page.getByText(other.customer)).toHaveCount(0);
